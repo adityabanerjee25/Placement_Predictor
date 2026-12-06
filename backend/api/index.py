@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 from .resume import extract_resume
+from .github import scan_github
 
 # Setup pathing
 API_DIR = Path(__file__).resolve().parent
@@ -282,6 +283,11 @@ async def striver_profile(username: str):
     except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
         raise HTTPException(status_code=502, detail="Striver profile could not be checked") from exc
     return {"username": username, "totalSolved": count, "source": "Public takeUforward statistics via tuf-stats.tashif.codes"}
+
+
+@app.get("/api/github/{username}")
+async def github_profile(username: str):
+    return await scan_github(username)
 
 
 @app.post("/api/predict")
