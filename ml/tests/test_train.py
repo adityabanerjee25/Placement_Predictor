@@ -29,3 +29,7 @@ def test_training_writes_artifacts():
         assert metadata["modelName"] in {"logistic-regression", "decision-tree", "random-forest", "svm"}
         assert (root / "artifacts" / "placement_model.joblib").exists()
         assert (root / "artifacts" / "model_metadata.json").exists()
+        assert metadata["dataset"]["rows"] == 30
+        assert metadata["modelVersion"].startswith(metadata["modelName"] + "-")
+        assert metadata["externalEvaluation"].startswith("pending")
+        assert 0 <= metadata["metrics"][metadata["modelName"]]["brierScore"] <= 1

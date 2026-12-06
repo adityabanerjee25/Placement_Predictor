@@ -1,13 +1,15 @@
 """Train the candidate models. This script creates artifacts but does not wire them into the API."""
 
 import argparse
+import hashlib
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 import joblib
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precision_score, recall_score
+from sklearn.metrics import accuracy_score, brier_score_loss, confusion_matrix, f1_score, precision_score, recall_score
 from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.svm import SVC
@@ -42,6 +44,7 @@ def train(path: str, artifact_dir: str) -> dict:
             "recall": recall_score(y_test, predicted, pos_label="Placed", zero_division=0),
             "f1": f1_score(y_test, predicted, pos_label="Placed", zero_division=0),
             "confusionMatrix": confusion_matrix(y_test, predicted).tolist(),
+            "brierScore": brier_score_loss(y_test == "Placed", pipeline.predict_proba(x_test)[:, list(pipeline.classes_).index("Placed")]),
             "crossValidationF1": cross_val_score(pipeline, x_train, y_train, cv=cv, scoring="f1_weighted").mean(),
         }
         results[name] = metrics
@@ -51,7 +54,17 @@ def train(path: str, artifact_dir: str) -> dict:
     output.mkdir(parents=True, exist_ok=True)
     joblib.dump(best_pipeline, output / "placement_model.joblib")
     (output / "feature_schema.json").write_text(json.dumps({"features": features, "target": TARGET}, indent=2))
-    metadata = {"modelName": best_name, "modelVersion": f"{best_name}-v1", "rows": report.rows, "metrics": results}
+    artifact_hash = hashlib.sha256((output / "placement_model.joblib").read_bytes()).hexdigest()[:12]
+    metadata = {
+        "modelName": best_name,
+        "modelVersion": f"{best_name}-{artifact_hash}",
+        "trainedAt": datetime.now(timezone.utc).isoformat(),
+        "dataset": {"name": Path(path).name, "sha256": hashlib.sha256(Path(path).read_bytes()).hexdigest(), "rows": report.rows},
+        "split": {"testSize": 0.2, "stratified": True, "randomState": 42, "crossValidationFolds": 5},
+        "featureSchema": features,
+        "metrics": results,
+        "externalEvaluation": "pending verified outcome-labelled dataset",
+    }
     (output / "model_metadata.json").write_text(json.dumps(metadata, indent=2))
     return metadata
 
