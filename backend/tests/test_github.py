@@ -4,7 +4,7 @@ from unittest.mock import patch
 import pytest
 from fastapi import HTTPException
 
-from backend.api.github import review_repository, scan_github
+from backend.api.github import review_repository, scan_github, summarize_repositories
 
 
 def test_review_reports_project_evidence_and_gaps():
@@ -47,3 +47,13 @@ def test_scan_only_public_original_repos():
     with pytest.raises(HTTPException) as error:
         asyncio.run(scan_github("../private"))
     assert error.value.status_code == 400
+
+
+def test_summary_counts_code_projects_and_scores_evidence():
+    repo = {"name": "app", "html_url": "https://github.com/ana/app", "description": "App", "language": "Python"}
+    complete = review_repository(repo, {"src/app.py", "README.md", "app.test.js", ".github/workflows/ci.yml"})
+    assert complete["checks"]["Tests"]
+    assert summarize_repositories([complete]) == {"projectCount": 1, "codingProficiency": 10.0, "languages": ["Python"]}
+    empty = review_repository(repo, {"README.md", "node_modules/lib/index.js"})
+    assert summarize_repositories([empty])["codingProficiency"] is None
+    assert summarize_repositories([])["projectCount"] == 0

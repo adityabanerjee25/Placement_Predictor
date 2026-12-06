@@ -10,7 +10,7 @@ export async function createPrediction(profile) {
     college_tier: 'Tier-2',
     cgpa: profile.cgpa,
     backlogs: 0,
-    coding_skills: Math.min(Number(profile.coding_problems_solved || 0) / 450, 10),
+    coding_skills: profile.coding_proficiency ?? Math.min(Number(profile.coding_problems_solved || 0) / 450, 10),
     dsa_score: Math.min(Number(profile.coding_problems_solved || 0) / 450, 10),
     aptitude_score: profile.etest_p,
     communication_skills: { Beginner: 4, Intermediate: 7, Advanced: 9 }[profile.communication_level] || 7,
