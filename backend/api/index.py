@@ -1,5 +1,7 @@
 import sys
 import hashlib
+import re
+import httpx
 from pathlib import Path
 from typing import Dict, Any, List
 import joblib
@@ -264,6 +266,22 @@ async def extract_document(file: UploadFile = File(...)):
     if len(content) > 5 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="Resume must be 5 MB or smaller")
     return extract_resume(content)
+
+
+@app.get("/api/striver/{username}")
+async def striver_profile(username: str):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{3,40}", username):
+        raise HTTPException(status_code=400, detail="Enter a valid public Striver username")
+    try:
+        async with httpx.AsyncClient(timeout=8) as client:
+            response = await client.get(f"https://tuf-stats.tashif.codes/{username}")
+        response.raise_for_status()
+        count = response.json()["data"]["totalSolved"]
+        if not isinstance(count, int) or not 0 <= count <= 100000:
+            raise ValueError("Invalid solved count")
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+        raise HTTPException(status_code=502, detail="Striver profile could not be checked") from exc
+    return {"username": username, "totalSolved": count, "source": "Public takeUforward statistics via tuf-stats.tashif.codes"}
 
 
 @app.post("/api/predict")

@@ -50,6 +50,15 @@ export async function extractDocument(file) {
   return response.json()
 }
 
+export async function getStriverProfile(username) {
+  const response = await fetch(`${API_BASE}/striver/${encodeURIComponent(username)}`)
+  if (!response.ok) {
+    const detail = await response.json().catch(() => null)
+    throw new Error(detail?.detail || 'Striver profile unavailable')
+  }
+  return response.json()
+}
+
 export async function login(email, password) {
   const response = await fetch(`${API_BASE}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) })
   if (!response.ok) {
