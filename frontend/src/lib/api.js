@@ -1,3 +1,5 @@
+import { striverUsername } from './striver'
+
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api').replace(/\/$/, '')
 const tokenKey = 'placementpulse_token'
 const userKey = 'placementpulse_user'
@@ -51,7 +53,7 @@ export async function extractDocument(file) {
 }
 
 export async function getStriverProfile(username) {
-  const response = await fetch(`${API_BASE}/striver/${encodeURIComponent(username)}`)
+  const response = await fetch(`${API_BASE}/striver/${encodeURIComponent(striverUsername(username))}`)
   if (!response.ok) {
     const detail = await response.json().catch(() => null)
     throw new Error(detail?.detail || 'Striver profile unavailable')
