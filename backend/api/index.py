@@ -1,4 +1,5 @@
 import sys
+import hashlib
 from pathlib import Path
 from typing import Dict, Any, List
 import joblib
@@ -54,9 +55,10 @@ async def handle_vercel_rewrites(request: Request, call_next):
 # Load pipeline model safely
 MODEL_PIPELINE = None
 MODEL_NAME = "None"
+MODEL_VERSION = None
 
 def get_model():
-    global MODEL_PIPELINE, MODEL_NAME
+    global MODEL_PIPELINE, MODEL_NAME, MODEL_VERSION
     if MODEL_PIPELINE is not None:
         return MODEL_PIPELINE
     
@@ -78,6 +80,7 @@ def get_model():
         try:
             MODEL_PIPELINE = joblib.load(chosen)
             MODEL_NAME = chosen.name
+            MODEL_VERSION = f"{chosen.stem}-{hashlib.sha256(chosen.read_bytes()).hexdigest()[:12]}"
             print(f"Loaded ML model: {MODEL_NAME}")
         except Exception as e:
             print(f"Error loading model {chosen}: {e}")
@@ -208,19 +211,19 @@ async def dashboard_summary(request: Request):
 def generate_recommendations(data: dict, proba: float) -> List[str]:
     recs = []
     if data["backlogs"] > 0:
-        recs.append("⚠️ <strong>Clear Active Backlogs</strong>: 0 standing arrears are mandatory for 85%+ on-campus hiring drives.")
+        recs.append(f"Clear active backlogs: you entered {data['backlogs']}. Check eligibility rules for your target drives.")
     if data["dsa_score"] < 6.5:
-        recs.append("💻 <strong>Strengthen DSA Foundations</strong>: Practice medium difficulty questions on LeetCode / GeeksforGeeks.")
+        recs.append(f"Practice DSA: your entered DSA score is {data['dsa_score']}/10.")
     if data["coding_skills"] < 6.5:
-        recs.append("⌨️ <strong>Boost Practical Coding</strong>: Master time & space complexity, standard libraries, and clean syntax.")
+        recs.append(f"Practice coding: your entered coding score is {data['coding_skills']}/10.")
     if data["internships"] == 0:
-        recs.append("💼 <strong>Target Summer Internships</strong>: Practical company experience exponentially improves candidate conversion.")
+        recs.append("Explore internship opportunities: you entered 0 internships.")
     if data["projects_count"] < 2:
-        recs.append("🚀 <strong>Deploy End-to-End Projects</strong>: Ship full-stack applications with live URLs and GitHub repositories.")
+        recs.append(f"Build and document a project: you entered {data['projects_count']} projects.")
     if data["communication_skills"] < 6.5:
-        recs.append("🗣️ <strong>Interview Preparation</strong>: Practice technical communication and STAR-format behavioral interview questions.")
+        recs.append(f"Practice interview communication: your entered communication score is {data['communication_skills']}/10.")
     if not recs and proba > 0.8:
-        recs.append("🌟 <strong>Strong Profile</strong>: Maintain momentum and target high-bracket Tier-1 product roles.")
+        recs.append("Keep practicing and reviewing your goals; this estimate does not guarantee a placement outcome.")
     return recs
 
 
@@ -260,33 +263,13 @@ async def predict_single(student: StudentProfile):
     data_dict = student.model_dump()
     df_input = pd.DataFrame([data_dict])
     
-    if model is not None:
-        try:
-            pred = int(model.predict(df_input[ALL_FEATURES])[0])
-            proba = float(model.predict_proba(df_input[ALL_FEATURES])[0][1])
-        except Exception:
-            # Fallback estimation calibrated against 100k records
-            proba = float(np.clip(
-                (student.cgpa / 10 * 0.25) +
-                (student.coding_skills / 10 * 0.25) +
-                (student.dsa_score / 10 * 0.20) +
-                (student.aptitude_score / 100 * 0.15) +
-                (0.10 if student.internships > 0 else 0) -
-                (student.backlogs * 0.15),
-                0.05, 0.99
-            ))
-            pred = int(proba >= 0.5)
-    else:
-        proba = float(np.clip(
-            (student.cgpa / 10 * 0.25) +
-            (student.coding_skills / 10 * 0.25) +
-            (student.dsa_score / 10 * 0.20) +
-            (student.aptitude_score / 100 * 0.15) +
-            (0.10 if student.internships > 0 else 0) -
-            (student.backlogs * 0.15),
-            0.05, 0.99
-        ))
-        pred = int(proba >= 0.5)
+    if model is None:
+        raise HTTPException(status_code=503, detail="Prediction model unavailable")
+    try:
+        pred = int(model.predict(df_input[ALL_FEATURES])[0])
+        proba = float(model.predict_proba(df_input[ALL_FEATURES])[0][1])
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Prediction model unavailable") from exc
 
     recs = generate_recommendations(data_dict, proba)
     confidence = "High" if proba > 0.75 else "Moderate" if proba > 0.50 else "Low"
@@ -295,6 +278,7 @@ async def predict_single(student: StudentProfile):
         "will_be_placed": bool(pred),
         "placement_probability": round(proba, 4),
         "confidence": confidence,
+        "model_version": MODEL_VERSION,
         "recommendations": recs
     }
 

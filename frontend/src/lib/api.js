@@ -25,14 +25,17 @@ export async function createPrediction(profile) {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })
-  if (!response.ok) throw new Error('Prediction request failed')
+  if (!response.ok) {
+    const detail = await response.json().catch(() => null)
+    throw new Error(detail?.detail || 'Prediction request failed')
+  }
   const data = await response.json()
   return {
     readiness: { score: Math.round(data.placement_probability * 100), level: data.confidence },
     prediction: data.will_be_placed ? 'Placed' : 'Not placed',
     probability: data.placement_probability,
     suggestions: (data.recommendations || []).map((reason, index) => ({ title: `Recommendation ${index + 1}`, reason: reason.replace(/<[^>]+>/g, '') })),
-    disclaimer: 'This is an estimate from the PlacementIQ model, not a hiring decision.',
+    disclaimer: `Educational estimate from ${data.model_version || 'an unversioned model'}; trained on synthetic data and not validated for hiring decisions. Improving a signal does not guarantee placement.`,
   }
 }
 
