@@ -40,7 +40,14 @@ export async function createPrediction(profile) {
 }
 
 export async function extractDocument(file) {
-  throw new Error('Document extraction is not supported by the backend')
+  const form = new FormData()
+  form.append('file', file)
+  const response = await fetch(`${API_BASE}/documents/extract`, { method: 'POST', body: form })
+  if (!response.ok) {
+    const detail = await response.json().catch(() => null)
+    throw new Error(detail?.detail || 'Resume extraction failed')
+  }
+  return response.json()
 }
 
 export async function login(email, password) {

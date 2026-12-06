@@ -9,6 +9,7 @@ from fastapi import FastAPI, UploadFile, File, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
+from .resume import extract_resume
 
 # Setup pathing
 API_DIR = Path(__file__).resolve().parent
@@ -253,6 +254,16 @@ async def health_check():
         "model_loaded": model is not None,
         "model_name": MODEL_NAME
     }
+
+
+@app.post("/api/documents/extract")
+async def extract_document(file: UploadFile = File(...)):
+    if file.content_type != "application/pdf":
+        raise HTTPException(status_code=415, detail="Only text PDF resumes are supported")
+    content = await file.read(5 * 1024 * 1024 + 1)
+    if len(content) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Resume must be 5 MB or smaller")
+    return extract_resume(content)
 
 
 @app.post("/api/predict")
