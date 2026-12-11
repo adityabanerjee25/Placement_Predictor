@@ -43,6 +43,7 @@
 #root details > summary:focus-visible, #root .faq-item > button:focus-visible { outline: 2px solid var(--blue); outline-offset: -4px; }
 #root details > summary > svg, #root details > summary > .suggestion-toggle, #root .faq-item > button > b { display: none; }
 #root details > :not(summary) { margin-inline: 20px; }
+#root details > table, #root details > .github-results { width: calc(100% - 40px); }
 #root details > :last-child:not(summary) { margin-bottom: 20px; }
 #root details[open] > summary { border-bottom: 1px solid #d9dfeb; border-radius: 11px 11px 0 0; }
 #root .faq-item { border: 1px solid #d9dfeb; border-radius: 12px; margin-block: 12px; overflow: hidden; }
