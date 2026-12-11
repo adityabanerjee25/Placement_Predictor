@@ -5,7 +5,6 @@ import LetterTeleport from './LetterTeleport'
 import AdminPieChart from './AdminPieChart.jsx'
 import AdminRadarChart from './AdminRadarChart.jsx'
 import StudentDashboard from './StudentDashboard'
-import OnboardingTour from './OnboardingTour'
 import ResultNextSteps from './ResultNextSteps'
 import { isStudentRoute } from './lib/studentNavigation'
 import GithubResults from './GithubResults'
@@ -42,7 +41,7 @@ function AuthModal({ onClose, onLogin }) {
 }
 
 function Dashboard({ user, onLogout }) {
-  return <StudentDashboard user={user} onLogout={onLogout} renderAssessment={onClose => <><OnboardingTour variant="readiness" /><ReadinessPage embedded onClose={onClose} /></>} />
+  return <StudentDashboard user={user} onLogout={onLogout} renderAssessment={onClose => <ReadinessPage embedded onClose={onClose} />} />
 }
 
 const initialProfile = { ssc_p: '', hsc_p: '', cgpa: '', branch: 'CSE', workex: 'No', etest_p: '', project_count: '', coding_proficiency: '', coding_problems_solved: '', certification_count: '', hackathon_count: '', open_source_contributions: '', communication_level: 'Intermediate' }
@@ -153,9 +152,9 @@ function App() {
     return () => window.removeEventListener('hashchange', syncRoute)
   }, [])
   if (showAuth && !user) return <AuthModal onClose={() => { setShowAuth(false); if (isStudentRoute(window.location.hash)) window.location.hash = '#top' }} onLogin={(loggedInUser) => { setUser(loggedInUser); setShowAuth(false); setShowDashboard(true); if (!isStudentRoute(window.location.hash)) window.location.hash = '#dashboard' }} />
-  if (showIntake) return <><OnboardingTour variant="readiness" /><ReadinessPage onClose={() => setShowIntake(false)} /></>
+  if (showIntake) return <ReadinessPage onClose={() => setShowIntake(false)} />
   if (showAdminLogin) return <AdminLogin onBack={() => setShowAdminLogin(false)} onLogin={() => { setShowAdminLogin(false); setShowAdmin(true) }} />
-  if (showAdmin) return <><OnboardingTour variant="admin" /><AdminPageLive onBack={() => setShowAdmin(false)} /></>
+  if (showAdmin) return <AdminPageLive onBack={() => setShowAdmin(false)} />
   if (showDashboard && user) return <Dashboard user={user} onLogout={() => { logout(); window.location.hash = '#top'; setUser(null); setShowDashboard(false); setShowIntake(false); setShowAdmin(false); setShowAdminLogin(false) }} />
   return <LandingMotion>
     <nav className="nav shell"><a className="brand" href="#top">PLACEMENT<span>PULSE</span></a><div className="nav-links"><a href="#how-it-works">How it works</a><a href="#topics">What we look at</a><a href="#faq">FAQs</a></div><div className="nav-actions">{user ? <button className="login-btn" onClick={() => { window.location.hash = '#dashboard'; setShowDashboard(true) }}>Dashboard</button> : <><button className="admin-login-link" onClick={() => setShowAdminLogin(true)}>Admin login</button><button className="login-btn" onClick={() => setShowAuth(true)}>Log in</button></>}</div></nav>

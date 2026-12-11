@@ -8,7 +8,6 @@ import { getDashboardSummary, getDetailedRecommendations } from './lib/api'
 import Recommendations from './Recommendations'
 import { studentPage, studentPages } from './lib/studentNavigation'
 import './StudentDashboard.css'
-import OnboardingTour from './OnboardingTour'
 
 export default function StudentDashboard({ user, onLogout, renderAssessment }) {
   const [page, setPage] = useState(() => studentPage(window.location.hash))
@@ -62,7 +61,6 @@ export default function StudentDashboard({ user, onLogout, renderAssessment }) {
   }, [page, summaryPage, retry])
 
   return <div className="student-workspace">
-    <OnboardingTour variant="student" />
     <a className="student-skip" href="#student-page-content" onClick={event => { event.preventDefault(); content.current?.focus() }}>Skip to page content</a>
     <header className="student-topbar shell"><a className="brand" href="#top" aria-label="PlacementPulse home">PLACEMENT<span>PULSE</span></a><div className="dashboard-user"><span>{user.name}</span><button className="login-btn" onClick={onLogout}>Log out</button></div></header>
     <div className="student-layout shell">
