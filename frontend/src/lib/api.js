@@ -1,4 +1,4 @@
-import { striverUsername } from './striver'
+import { githubUsername, striverUsername } from './striver'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api').replace(/\/$/, '')
 const tokenKey = 'placementpulse_token'
@@ -37,8 +37,12 @@ export async function createPrediction(profile) {
     readiness: { score: Math.round(data.placement_probability * 100), level: data.confidence },
     prediction: data.will_be_placed ? 'Placed' : 'Not placed',
     probability: data.placement_probability,
-    suggestions: (data.recommendations || []).map((reason, index) => ({ title: `Recommendation ${index + 1}`, reason: reason.replace(/<[^>]+>/g, '') })),
-    disclaimer: `Educational estimate from ${data.model_version || 'an unversioned model'}; trained on synthetic data and not validated for hiring decisions. Improving a signal does not guarantee placement.`,
+    suggestions: (data.recommendations || []).map((reason, index) => {
+      const cleanReason = reason.replace(/<[^>]+>/g, '')
+      const separator = cleanReason.indexOf(':')
+      return { title: separator > 0 ? cleanReason.slice(0, separator) : `Next step ${index + 1}`, reason: separator > 0 ? cleanReason.slice(separator + 1).trim() : cleanReason }
+    }),
+    disclaimer: `Educational estimate from ${data.model_version || 'an unversioned model'}, based on synthetic student placement data. It has not been validated for hiring decisions. Improving a signal does not guarantee placement.`,
   }
 }
 
@@ -63,7 +67,7 @@ export async function getStriverProfile(username) {
 }
 
 export async function getGithubReview(username) {
-  const response = await fetch(`${API_BASE}/github/${encodeURIComponent(username)}`, { headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {} })
+  const response = await fetch(`${API_BASE}/github/${encodeURIComponent(githubUsername(username))}`, { headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {} })
   if (!response.ok) {
     const detail = await response.json().catch(() => null)
     throw new Error(detail?.detail || 'GitHub scan unavailable')
@@ -108,16 +112,16 @@ export async function getAdminInsights() {
   return response.json()
 }
 
+export async function getAdminStudents() {
+  const response = await fetch(`${API_BASE}/admin/students`, { headers: { Authorization: `Bearer ${getToken()}` } })
+  if (!response.ok) throw new Error('Student records unavailable. Check that the backend is running and sign in again.')
+  return response.json()
+}
+
 export async function uploadAdminCsv(file) {
   const form = new FormData()
   form.append('file', file)
   const response = await fetch(`${API_BASE}/batch`, { method: 'POST', headers: { Authorization: `Bearer ${getToken()}` }, body: form })
   if (!response.ok) throw new Error('CSV processing failed')
-  return response.json()
-}
-
-export async function getAdminStudents() {
-  const response = await fetch(`${API_BASE}/admin/students`, { headers: { Authorization: `Bearer ${getToken()}` } })
-  if (!response.ok) throw new Error('Student records unavailable. Check that the backend is running and sign in again.')
   return response.json()
 }

@@ -243,14 +243,20 @@ async def striver_profile(username: str, request: Request = None):
         raise HTTPException(status_code=400, detail="Enter a valid public Striver username")
     try:
         async with httpx.AsyncClient(timeout=8) as client:
-            response = await client.get(f"https://tuf-stats.tashif.codes/{username}")
+            response = await client.get(f"https://takeuforward.org/profile/{username}")
         response.raise_for_status()
-        count = response.json()["data"]["totalSolved"]
-        if not isinstance(count, int) or not 0 <= count <= 100000:
+        # shortcut: reads the public profile markup, update if takeUforward changes its stats layout.
+        match = re.search(r'>\s*Problems solved\s*</span>\s*<span\b[^>]*>\s*([0-9]+(?:,[0-9]{3})*)\s*</span>', response.text)
+        if match is None:
+            match = re.search(r'dsaChartSolved[^>]*>\s*([0-9]+(?:,[0-9]{3})*)\s*</span>', response.text)
+        if match is None:
+            raise ValueError("Public profile solved count unavailable")
+        count = int(match[1].replace(",", ""))
+        if not 0 <= count <= 100000:
             raise ValueError("Invalid solved count")
     except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
         raise HTTPException(status_code=502, detail="Striver profile could not be checked") from exc
-    result = {"username": username, "totalSolved": count, "source": "Public takeUforward statistics via tuf-stats.tashif.codes"}
+    result = {"username": username, "totalSolved": count, "source": "Official takeUforward public profile"}
     if request and request.headers.get('authorization'):
         user = current_user(request, 'student')
         get_database().striver_profiles.replace_one({'_id': user['_id']}, {'_id': user['_id'], **result}, upsert=True)

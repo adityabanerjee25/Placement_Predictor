@@ -1,0 +1,53 @@
+/* Match the reference's motion without changing PlacementPulse's layout or copy. */
+.landing-page .doodle,
+.landing-page .spark,
+.landing-page .orbit,
+.landing-page .doodle-arrow,
+.landing-page .heart,
+.landing-page .cta-spark {
+  animation: landing-wiggle 3s ease-in-out infinite;
+  animation-play-state: paused;
+  pointer-events: none;
+}
+.landing-page .motion-visible .doodle,
+.landing-page .motion-visible .spark,
+.landing-page .motion-visible .orbit,
+.landing-page .motion-visible .doodle-arrow,
+.landing-page .motion-visible .heart,
+.landing-page .motion-visible .cta-spark { animation-play-state: running; }
+@keyframes landing-wiggle {
+  0%, 100% { translate: 0 0; rotate: -1.8deg; }
+  50% { translate: 0 -5px; rotate: 1.8deg; }
+}
+.landing-page :is(.intro, .step, .topics, .audience, .faq, .cta).motion-entered {
+  animation: landing-reveal 1s ease both;
+}
+@keyframes landing-reveal {
+  from { opacity: 0; transform: translateY(50px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.landing-page :is(.primary-btn, .dark-btn, .login-btn) { transition: background-color 200ms ease-in, color 200ms ease-in; }
+.landing-page :is(.primary-btn, .dark-btn) > span { display: inline-block; transition: transform 200ms ease; }
+.landing-page :is(.primary-btn, .dark-btn):is(:hover, :focus-visible) > span { transform: translateX(4px); }
+.landing-page .primary-btn:is(:hover, :focus-visible) { background: #365fbc; }
+.landing-page .dark-btn:is(:hover, :focus-visible) { background: #000; }
+.landing-page .login-btn:is(:hover, :focus-visible) { background: #f2eadd; }
+.landing-page .faq-item.open p { animation: landing-answer 200ms ease; }
+@keyframes landing-answer { from { opacity: 0; translate: 0 -4px; } to { opacity: 1; translate: 0 0; } }
+.landing-page .motion-toggle {
+  position: fixed; z-index: 10; right: 16px; bottom: 16px;
+  min-height: 36px; padding: 8px 12px; border: 1px solid var(--line);
+  border-radius: 99px; background: var(--cream); color: #37404e;
+  font-size: 12px; box-shadow: 0 4px 12px #171c2912;
+}
+.landing-page .motion-toggle:hover { background: #f2eadd; }
+.landing-page :focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
+.landing-page.motion-paused *, .landing-page.motion-hidden * { animation-play-state: paused !important; }
+/* Pausing must never leave a newly revealed section transparent or displaced. */
+.landing-page.motion-paused :is(.intro, .step, .topics, .audience, .faq, .cta) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .landing-page *, .landing-page *::before, .landing-page *::after { animation: none !important; transition-duration: 0.01ms !important; }
+  .landing-page :is(.primary-btn, .dark-btn) > span { transform: none !important; }
+  .landing-page .motion-toggle { display: none; }
+}
