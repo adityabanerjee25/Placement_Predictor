@@ -21,6 +21,12 @@ export default function OnboardingTour({ variant = 'student' }) {
     {active && <section className="onboarding-panel" aria-live="polite" aria-label={`${content.eyebrow} onboarding`}>
       <span className="onboarding-eyebrow">{content.eyebrow}</span>
       <h2>{content.title}</h2>
+      <div className="cursor-demo" aria-label={`Cursor demo: ${content.steps[step]}`}>
+        <div className="cursor-demo-toolbar"><i /><i /><i /><span>{variant === 'admin' ? 'cohort view' : variant === 'readiness' ? 'profile check' : 'your workspace'}</span></div>
+        <div className="cursor-demo-hotspots">{content.steps.map((item, index) => <b className={index === step ? 'active' : ''} key={item}>{index + 1}</b>)}</div>
+        <svg className="demo-cursor" viewBox="0 0 28 34" aria-hidden="true"><path d="M3 2 24 19 15 20 20 31 15 33 10 22 4 28Z" /></svg>
+        <span className="demo-click" aria-hidden="true" />
+      </div>
       <div className="onboarding-step"><span>0{step + 1}</span><p>{content.steps[step]}</p></div>
       <div className="onboarding-progress" aria-hidden="true">{content.steps.map((item, index) => <i className={index === step ? 'active' : ''} key={item} />)}</div>
     </section>}
