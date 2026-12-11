@@ -23,6 +23,18 @@ Collections used by the app:
 - `admin_reports`: authenticated batch-analysis reports.
 - `github_reviews` and `striver_profiles`: latest linked public analysis for a
   signed-in student.
+- `coding_questions` and `coding_settings`: question topic/difficulty, status,
+  notes, first solved date, revision dates, and a weekly coding goal per student.
+- `weekly_plans`: editable practice tasks and completion grouped by student and
+  Monday-start week in Asia/Kolkata. Repeated creation preserves existing edits.
+
+The student dashboard includes the coding log, saved GitHub overview and refresh,
+readiness charts with model-version boundaries, and weekly plans. Coding and task
+completion are self-reported and never modify saved prediction results. A GitHub
+refresh retains the previous summary only when the username is unchanged.
+Charts compare estimates only when all displayed checks share a known model
+version. Weekly plans use saved assessment inputs, coding revisions, and GitHub
+gaps; no external language model receives student data.
 
 No training dataset or model artifact is imported into MongoDB. Legacy local
 SQLite files are preserved on disk but are no longer read by the running app.

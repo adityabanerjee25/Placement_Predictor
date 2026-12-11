@@ -92,3 +92,69 @@ async def refresh_github(account: GithubAccount, request: Request):
     user = storage.current_user(request, 'student')
     result = await scan_github(account.username)
     return {'review': storage.save_github_review(user['_id'], result)}
+
+
+def plan_tasks(inputs, questions, github, weekly_goal):
+    suggestions = [
+        ('dsa_score', 'DSA', 10, f'Solve {weekly_goal} questions in one DSA topic and review their complexity.'),
+        ('coding_skills', 'Coding', 10, 'Practice implementation for 30 minutes on four days; rewrite one solution without hints.'),
+        ('aptitude_score', 'Aptitude', 100, 'Complete two timed aptitude sets and review the mistakes.'),
+        ('communication_skills', 'Communication', 10, 'Record a two-minute introduction and a project explanation; ask a peer for feedback.'),
+        ('system_design', 'System design', 10, 'Sketch one project architecture and explain one failure-handling decision.'),
+    ]
+    valid = [item for item in suggestions if isinstance(inputs.get(item[0]), (int, float))]
+    valid.sort(key=lambda item: inputs[item[0]] / item[2])
+    tasks = [{'title': action, 'reason': f'Latest {label}: {inputs[key]:g}/{maximum}.', 'done': False} for key, label, maximum, action in valid[:3]]
+    due = [question for question in questions if question.get('revision_date') and question['revision_date'] <= today().isoformat()]
+    if due:
+        tasks.insert(0, {'title': f'Revisit {len(due)} questions due for revision in your coding log.', 'reason': 'Based on the revision dates you entered.', 'done': False})
+    for repo in (github or {}).get('repositories', []):
+        if repo.get('suggestions'):
+            tasks.append({'title': f"{repo['suggestions'][0]} in {repo['name']}.", 'reason': 'Suggested by your latest saved GitHub structure review.', 'done': False})
+            break
+    if not tasks:
+        tasks = [{'title': 'Save your first readiness assessment.', 'reason': 'An assessment helps choose your next practice areas.', 'done': False},
+                 {'title': f'Log and solve {weekly_goal} coding questions this week.', 'reason': 'Based on your weekly coding goal.', 'done': False}]
+    return [{'id': str(index), **task} for index, task in enumerate(tasks[:5])]
+
+
+def week_start():
+    return (today() - timedelta(days=today().weekday())).isoformat()
+
+
+@router.get('/plan')
+def weekly_plan(request: Request):
+    user = storage.current_user(request, 'student')
+    return {'plan': storage.get_database().weekly_plans.find_one({'_id': f"{user['_id']}:{week_start()}"}, {'_id': 0})}
+
+
+@router.post('/plan/generate')
+def create_plan(request: Request):
+    user = storage.current_user(request, 'student')
+    db = storage.get_database()
+    latest = db.readiness_results.find_one({'student_id': user['_id']}, sort=[('created_at', -1)])
+    questions = list(db.coding_questions.find({'student_id': user['_id']}))
+    github = db.github_reviews.find_one({'_id': user['_id']})
+    settings = db.coding_settings.find_one({'_id': user['_id']}) or {}
+    plan = {'student_id': user['_id'], 'week_start': week_start(),
+            'tasks': plan_tasks(latest['inputs'] if latest else {}, questions, github, settings.get('weekly_goal', 5)),
+            'assessment_date': latest['created_at'] if latest else None}
+    db.weekly_plans.update_one({'_id': f"{user['_id']}:{week_start()}"}, {'$setOnInsert': plan}, upsert=True)
+    return weekly_plan(request)
+
+
+class PlanTask(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    title: str = Field(min_length=1, max_length=250)
+    done: bool
+
+
+@router.post('/plan/tasks/{task_id}')
+def edit_plan_task(task_id: str, task: PlanTask, request: Request):
+    user = storage.current_user(request, 'student')
+    result = storage.get_database().weekly_plans.update_one(
+        {'_id': f"{user['_id']}:{week_start()}", 'tasks.id': task_id},
+        {'$set': {'tasks.$.title': task.title, 'tasks.$.done': task.done}})
+    if not result.matched_count:
+        raise HTTPException(404, 'Plan task not found for this week')
+    return weekly_plan(request)

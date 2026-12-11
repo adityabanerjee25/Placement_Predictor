@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from backend.api.database import authenticate, password_hash
 from backend.api.index import app
 from backend.api.progress import today
+from backend.api.progress import plan_tasks
 
 
 @pytest.fixture
@@ -59,3 +60,35 @@ def test_github_dashboard_persists_compares_and_isolates_reviews(progress_client
     assert client.get('/api/student/github', headers=second).json()['review'] is None
     assert client.get('/api/student/github').status_code == 401
     assert client.post('/api/student/github', headers=first, json={'username': '../private'}).status_code == 422
+
+
+def test_weekly_plan_edits_completion_and_repeat_generation(progress_client):
+    client, db, (first, second) = progress_client
+    assert client.get('/api/student/plan', headers=first).json()['plan'] is None
+    response = client.post('/api/student/plan/generate', json={}, headers=first)
+    assert response.status_code == 200
+    tasks = response.json()['plan']['tasks']
+    assert len(tasks) == 2
+    response = client.post(f"/api/student/plan/tasks/{tasks[0]['id']}", json={'title': 'My edited practice task', 'done': True}, headers=first)
+    assert response.status_code == 200
+    plan = client.post('/api/student/plan/generate', json={}, headers=first).json()['plan']
+    assert plan['tasks'][0]['title'] == 'My edited practice task' and plan['tasks'][0]['done']
+    assert client.post(f"/api/student/plan/tasks/{tasks[0]['id']}", json={'title': 'Changed', 'done': True}, headers=second).status_code == 404
+    assert client.post('/api/student/plan/tasks/unknown', json={'title': 'Changed', 'done': True}, headers=first).status_code == 404
+    assert client.post(f"/api/student/plan/tasks/{tasks[0]['id']}", json={'title': ' ', 'done': True}, headers=first).status_code == 422
+    assert db.readiness_results.count_documents({}) == 0
+    next_week = today() + timedelta(days=7)
+    with patch('backend.api.progress.today', return_value=next_week):
+        assert client.get('/api/student/plan', headers=first).json()['plan'] is None
+        assert client.post('/api/student/plan/generate', json={}, headers=first).status_code == 200
+    assert db.weekly_plans.count_documents({'student_id': 'one'}) == 2
+
+
+def test_plan_uses_assessment_revision_dates_and_github_evidence():
+    tasks = plan_tasks({'dsa_score': 2, 'coding_skills': 8, 'aptitude_score': 40, 'communication_skills': 7},
+                       [{'revision_date': today().isoformat()}],
+                       {'repositories': [{'name': 'portfolio', 'suggestions': ['Add tests']}]}, 8)
+    assert len(tasks) == 5
+    assert 'revision' in tasks[0]['title']
+    assert any('Solve 8' in task['title'] for task in tasks)
+    assert tasks[-1]['title'] == 'Add tests in portfolio.'
