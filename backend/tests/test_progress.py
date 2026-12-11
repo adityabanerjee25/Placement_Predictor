@@ -1,0 +1,45 @@
+from datetime import timedelta
+from unittest.mock import patch
+
+import mongomock
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.api.database import authenticate, password_hash
+from backend.api.index import app
+from backend.api.progress import today
+
+
+@pytest.fixture
+def progress_client():
+    db = mongomock.MongoClient().placementpulse
+    for user_id in ['one', 'two']:
+        db.users.insert_one({'_id': user_id, 'email': f'{user_id}@example.test', 'name': user_id, 'role': 'student', 'password_hash': password_hash('password')})
+    with patch('backend.api.database.get_database', return_value=db):
+        headers = [{'Authorization': f"Bearer {authenticate(f'{user_id}@example.test', 'password', 'student')['token']}"} for user_id in ['one', 'two']]
+        yield TestClient(app), db, headers
+
+
+def test_coding_log_goal_revision_and_account_isolation(progress_client):
+    client, db, (first, second) = progress_client
+    question = {'title': 'Two Sum', 'topic': 'Arrays', 'difficulty': 'Easy', 'status': 'Solved', 'revision_date': (today() - timedelta(days=1)).isoformat()}
+    response = client.post('/api/student/coding/questions', json=question, headers=first)
+    assert response.status_code == 200
+    question_id = response.json()['id']
+    assert client.post('/api/student/coding/goal', json={'weekly_goal': 8}, headers=first).status_code == 200
+    summary = client.get('/api/student/coding', headers=first).json()
+    assert (summary['solved_this_week'], summary['weekly_goal'], summary['due_for_revision']) == (1, 8, 1)
+    assert client.get('/api/student/coding', headers=second).json()['questions'] == []
+    assert client.post(f'/api/student/coding/questions/{question_id}', json=question, headers=second).status_code == 404
+    question['status'] = 'Revisit'
+    assert client.post(f'/api/student/coding/questions/{question_id}', json=question, headers=first).status_code == 200
+    assert client.get('/api/student/coding', headers=first).json()['solved_this_week'] == 1
+    assert db.readiness_results.count_documents({}) == 0
+
+
+def test_coding_log_validates_inputs_and_requires_login(progress_client):
+    client, db, (first, _) = progress_client
+    assert client.get('/api/student/coding').status_code == 401
+    assert client.post('/api/student/coding/goal', json={'weekly_goal': 0}, headers=first).status_code == 422
+    for title, url in [('', None), ('Example', 'javascript:alert(1)')]:
+        assert client.post('/api/student/coding/questions', json={'title': title, 'url': url, 'topic': 'Graphs', 'difficulty': 'Hard'}, headers=first).status_code == 422

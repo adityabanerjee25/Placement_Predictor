@@ -15,6 +15,7 @@ from .resume import extract_resume
 from .github import scan_github
 from .database import list_students, authenticate, current_user, get_database, save_result, history, admin_analytics
 from pymongo.errors import PyMongoError
+from .progress import router as progress_router
 
 # Setup pathing
 API_DIR = Path(__file__).resolve().parent
@@ -34,6 +35,8 @@ app = FastAPI(
     description="Student Placement Prediction & Intelligence API",
     version="2.0.0"
 )
+
+app.include_router(progress_router)
 
 app.add_middleware(
     CORSMiddleware,
