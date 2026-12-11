@@ -1,0 +1,53 @@
+/* Shared card headers for every expandable section, including nested ones. */
+#root details {
+  border: 1px solid #d9dfeb;
+  border-radius: 12px;
+  background: #fffdf9;
+  padding: 0;
+  margin-block: 12px;
+  overflow: hidden;
+}
+#root details > summary, #root .faq-item > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 56px;
+  padding: 16px 20px;
+  list-style: none;
+  border: 0;
+  border-radius: 11px;
+  background: #f0f4fb;
+  color: var(--ink);
+  text-align: left;
+  font: 600 14px/1.5 'Manrope', sans-serif;
+  cursor: pointer;
+  transition: background .2s;
+}
+#root details > summary::-webkit-details-marker { display: none; }
+#root details > summary::marker { content: ''; }
+#root details > summary::after, #root .faq-item > button::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+  flex: 0 0 8px;
+  margin-inline: auto 4px;
+  transition: transform .2s;
+}
+#root details[open] > summary::after, #root .faq-item.open > button::after { transform: rotate(135deg); }
+#root details > summary:hover, #root .faq-item > button:hover { background: #e5edf9; }
+#root details > summary:focus-visible, #root .faq-item > button:focus-visible { outline: 2px solid var(--blue); outline-offset: -4px; }
+#root details > summary > svg, #root details > summary > .suggestion-toggle, #root .faq-item > button > b { display: none; }
+#root details > :not(summary) { margin-inline: 20px; }
+#root details > :last-child:not(summary) { margin-bottom: 20px; }
+#root details[open] > summary { border-bottom: 1px solid #d9dfeb; border-radius: 11px 11px 0 0; }
+#root .faq-item { border: 1px solid #d9dfeb; border-radius: 12px; margin-block: 12px; overflow: hidden; }
+#root .faq-item > p { padding: 0 20px 12px; }
+#root .focus-panel .weekly-plan-button { margin-top: 22px; padding: 12px 20px; font-size: 13px; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  #root details > summary, #root details > summary::after, #root .faq-item > button, #root .faq-item > button::after { transition: none; }
+}
