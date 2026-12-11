@@ -65,3 +65,5 @@
 .admin-page :is(.admin-stat-grid strong,.kpi-strip strong,.student-chart-row b) { color: var(--admin-accent); }
 .admin-page :is(.back-button,.student-detail-button) { color: var(--admin-accent-soft); }
 .admin-page .admin-nav button:hover { background: #14272b; color: var(--admin-accent-soft); }
+.admin-page .admin-radar-chart { width: min(100%, 340px); margin: 12px auto 20px; --chart-background: #191b1a; --chart-label: #bef3fe; --chart-grid: #48666d; --chart-foreground: #fff; --border: #48666d; }
+.admin-page .admin-radar-chart svg { max-width: 100%; }

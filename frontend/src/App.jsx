@@ -1,3 +1,4 @@
+import AdminRadarChart from './AdminRadarChart.jsx'
 import StudentDashboard from './StudentDashboard'
 import ResultNextSteps from './ResultNextSteps'
 import { isStudentRoute } from './lib/studentNavigation'
@@ -94,12 +95,10 @@ function AdminPage({ onBack }) {
 }
 
 function AdminCharts({ data }) {
-  const points = data.featureMeans.map((item, index) => { const angle = -Math.PI / 2 + index * (Math.PI * 2 / data.featureMeans.length); const radius = 78 * item.value / 100; return [140 + Math.cos(angle) * radius, 110 + Math.sin(angle) * radius] })
-  const polygon = points.map(([x, y]) => `${x},${y}`).join(' ')
   const total = Object.values(data.readinessMix).reduce((sum, value) => sum + value, 0)
   const ready = total ? data.readinessMix.Ready / total * 100 : 0
   const promising = total ? data.readinessMix.Promising / total * 100 : 0
-  return <div className="admin-visuals"><div className="insight-card radar-panel animated-chart"><span className="chart-kicker">COHORT PROFILE</span><h3>Readiness spider</h3><svg viewBox="0 0 280 230" role="img" aria-label="Spider chart of cohort readiness"><polygon points="140,32 214,86 186,174 94,174 66,86" fill="none" stroke="#dfe5ef"/><polygon points="140,61 181,91 166,145 114,145 99,91" fill="none" stroke="#e6eaf1"/><polygon points={polygon} fill="#4775da35" stroke="#4775da" strokeWidth="2" className="spider-shape"/>{data.featureMeans.map((item, index) => <text key={item.label} x={[132,218,185,60,8][index]} y={[22,84,193,193,84][index]}>{item.label}</text>)}</svg><div className="radar-legend"><span><i className="legend-current" />Mean score</span><span>0–100 normalized</span></div></div><div className="insight-card donut-panel animated-chart"><span className="chart-kicker">READINESS MIX</span><h3>Model probability bands</h3><div className="pie-chart" style={{ background: `conic-gradient(var(--admin-chart-primary) 0 ${ready}%, var(--admin-chart-secondary) ${ready}% ${ready + promising}%, var(--admin-chart-tertiary) ${ready + promising}% 100%)` }}><strong>{data.totalStudents.toLocaleString()}<small>students</small></strong></div><div className="donut-legend"><span><i className="dot-ready" />Ready <b>{data.readinessMix.Ready.toLocaleString()}</b></span><span><i className="dot-promising" />Promising <b>{data.readinessMix.Promising.toLocaleString()}</b></span><span><i className="dot-building" />Building <b>{data.readinessMix.Building.toLocaleString()}</b></span></div></div></div>
+  return <div className="admin-visuals"><div className="insight-card radar-panel animated-chart"><span className="chart-kicker">COHORT PROFILE</span><h3>Readiness spider</h3><AdminRadarChart featureMeans={data.featureMeans} /><div className="radar-legend"><span><i className="legend-current" />Mean score</span><span>0–100 normalized</span></div></div><div className="insight-card donut-panel animated-chart"><span className="chart-kicker">READINESS MIX</span><h3>Model probability bands</h3><div className="pie-chart" style={{ background: `conic-gradient(var(--admin-chart-primary) 0 ${ready}%, var(--admin-chart-secondary) ${ready}% ${ready + promising}%, var(--admin-chart-tertiary) ${ready + promising}% 100%)` }}><strong>{data.totalStudents.toLocaleString()}<small>students</small></strong></div><div className="donut-legend"><span><i className="dot-ready" />Ready <b>{data.readinessMix.Ready.toLocaleString()}</b></span><span><i className="dot-promising" />Promising <b>{data.readinessMix.Promising.toLocaleString()}</b></span><span><i className="dot-building" />Building <b>{data.readinessMix.Building.toLocaleString()}</b></span></div></div></div>
 }
 
 function AdminReports({ data }) {
