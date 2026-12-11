@@ -1,14 +1,16 @@
-/* Monochrome admin palette, scoped away from student pages. */
+/* GSAP-inspired black and cyan admin palette, scoped away from student pages. */
 .admin-page, .admin-auth-page {
   --cream: #0e100f;
   --ink: #f5f5f5;
-  --blue: #f5f5f5;
-  --line: #383a39;
+  --blue: #00bae2;
+  --admin-accent: #00bae2;
+  --admin-accent-soft: #bef3fe;
+  --line: #293c40;
   --admin-surface: #191b1a;
   --admin-muted: #b5b8b6;
-  --admin-chart-primary: #f5f5f5;
-  --admin-chart-secondary: #999d9a;
-  --admin-chart-tertiary: #505552;
+  --admin-chart-primary: #00bae2;
+  --admin-chart-secondary: #bef3fe;
+  --admin-chart-tertiary: #217084;
   color-scheme: dark;
   background: var(--cream);
   color: var(--ink);
@@ -21,24 +23,24 @@
 .admin-page :is(.insight-card,.admin-stat-grid>div,.kpi-strip,.cohort-table-wrap,.student-detail), .admin-auth-page .auth-card { background: var(--admin-surface); border-color: var(--line); box-shadow: none; }
 .admin-page .insight-card:hover { box-shadow: 0 12px 28px #0003; }
 .admin-page .admin-nav button { color: var(--admin-muted); background: transparent; border-color: transparent; }
-.admin-page .admin-nav button:hover { background: #242725; color: var(--ink); }
-.admin-page .admin-nav button.active { background: var(--ink); color: #0e100f; border-color: var(--ink); }
-.admin-page :is(.primary-btn,.dark-btn), .admin-auth-page .auth-submit { background: #f5f5f5!important; color: #0e100f!important; box-shadow: none; }
-.admin-page :is(.student-detail-button,.filter-select,.login-btn), .admin-auth-page .google-btn { background: #242725; color: var(--ink); border-color: #656a67; }
-.admin-page :is(.student-detail-button,.filter-select,.login-btn):hover { background: #343935; }
-.admin-page :is(input,select,textarea), .admin-auth-page :is(input,select,textarea) { background: #111312; color: var(--ink); border-color: #656a67; }
+.admin-page .admin-nav button:hover { background: #14272b; color: var(--ink); }
+.admin-page .admin-nav button.active { background: var(--admin-accent); color: #0e100f; border-color: var(--admin-accent); }
+.admin-page :is(.primary-btn,.dark-btn), .admin-auth-page .auth-submit { background: var(--admin-accent)!important; color: #0e100f!important; box-shadow: none; }
+.admin-page :is(.student-detail-button,.filter-select,.login-btn), .admin-auth-page .google-btn { background: #14272b; color: var(--ink); border-color: #48666d; }
+.admin-page :is(.student-detail-button,.filter-select,.login-btn):hover { background: #1c3940; }
+.admin-page :is(input,select,textarea), .admin-auth-page :is(input,select,textarea) { background: #111312; color: var(--ink); border-color: #48666d; }
 .admin-page input::placeholder, .admin-auth-page input::placeholder { color: #a6aaa8; }
-.admin-page .csv-drop { background: var(--admin-surface); color: var(--admin-muted); border-color: #656a67; }
-.admin-page .csv-drop input::file-selector-button { background: #f5f5f5; color: #0e100f; border: 0; border-radius: 6px; padding: 8px 12px; }
-.admin-page .admin-note, .admin-auth-page .admin-demo-hint { background: #242725; color: var(--admin-muted); border-color: #777d79; }
+.admin-page .csv-drop { background: var(--admin-surface); color: var(--admin-muted); border-color: #48666d; }
+.admin-page .csv-drop input::file-selector-button { background: var(--admin-accent-soft); color: #0e100f; border: 0; border-radius: 6px; padding: 8px 12px; }
+.admin-page .admin-note, .admin-auth-page .admin-demo-hint { background: #14272b; color: var(--admin-muted); border-color: #777d79; }
 .admin-page .cohort-table { color: var(--ink); }
 .admin-page .cohort-table :is(th,td) { border-color: var(--line); }
-.admin-page .cohort-table th { background: #222523; color: #c4c7c5; }
-.admin-page .cohort-table tbody tr:hover { background: #252927; }
+.admin-page .cohort-table th { background: #14272b; color: #c4c7c5; }
+.admin-page .cohort-table tbody tr:hover { background: #14272b; }
 .admin-page :is(.student-state,.state-building) { background: #353a37; color: #f5f5f5; border: 1px solid #656a67; }
-.admin-page .state-ready { background: #f5f5f5; color: #0e100f; }
+.admin-page .state-ready { background: var(--admin-accent-soft); color: #0e100f; }
 .admin-page .state-promising { background: #737974; color: #fff; }
-.admin-page :is(.student-track,.focus-signal>div) { background: #3a403c; }
+.admin-page :is(.student-track,.focus-signal>div) { background: #234047; }
 .admin-page :is(.student-track>span,.focus-signal em,.legend-current,.dot-ready) { background: var(--admin-chart-primary); }
 .admin-page :is(.legend-base,.dot-promising) { background: var(--admin-chart-secondary); }
 .admin-page .dot-building { background: var(--admin-chart-tertiary); }
@@ -46,15 +48,20 @@
 .admin-page .grouped-row em { background: var(--admin-chart-secondary); }
 .admin-page .grouped-row>div { background: repeating-linear-gradient(to top,transparent 0,transparent 55px,#383e39 56px); }
 .admin-page .grouped-row>b, .admin-page .donut-legend span, .admin-page .radar-legend { color: var(--admin-muted); }
-.admin-page .grouped-row :is(span,em):hover::after { background: #f5f5f5; color: #0e100f; }
+.admin-page .grouped-row :is(span,em):hover::after { background: var(--admin-accent-soft); color: #0e100f; }
 .admin-page .radar-panel svg text { fill: var(--admin-muted); }
 .admin-page .radar-panel svg polygon:not(.spider-shape) { stroke: #4e5550; }
-.admin-page .radar-panel .spider-shape { fill: #ffffff26; stroke: #f5f5f5; }
+.admin-page .radar-panel .spider-shape { fill: #00bae226; stroke: var(--admin-accent); }
 .admin-page .pie-chart::after { background: var(--admin-surface); }
 .admin-page .pie-chart strong { color: var(--ink); }
 #root .admin-page details { background: var(--admin-surface); border-color: var(--line); }
-#root .admin-page details>summary { background: #252927; color: var(--ink); border-color: var(--line); }
-#root .admin-page details>summary:hover { background: #353b37; }
-.admin-page :focus-visible, .admin-auth-page :focus-visible { outline: 2px solid #f5f5f5; outline-offset: 4px; }
+#root .admin-page details>summary { background: #14272b; color: var(--ink); border-color: var(--line); }
+#root .admin-page details>summary:hover { background: #1c3940; }
+.admin-page :focus-visible, .admin-auth-page :focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 4px; }
 .admin-page .form-error, .admin-auth-page .form-error { color: #fff; border-left: 3px solid #fff; padding-left: 12px; }
-.admin-page ::selection, .admin-auth-page ::selection { background: #f5f5f5; color: #0e100f; }
+.admin-page ::selection, .admin-auth-page ::selection { background: var(--admin-accent-soft); color: #0e100f; }
+
+.admin-page :is(.section-kicker,.chart-kicker,.admin-role), .admin-auth-page :is(.section-kicker,.auth-decoration) { color: var(--admin-accent-soft); }
+.admin-page :is(.admin-stat-grid strong,.kpi-strip strong,.student-chart-row b) { color: var(--admin-accent); }
+.admin-page :is(.back-button,.student-detail-button) { color: var(--admin-accent-soft); }
+.admin-page .admin-nav button:hover { background: #14272b; color: var(--admin-accent-soft); }
