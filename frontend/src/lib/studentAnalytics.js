@@ -13,13 +13,11 @@ export function studentAnalytics(records = []) {
   const latest = ordered.at(-1)
   const first = ordered[0]
   const inputs = latest?.inputs || {}
-  const skills = skillDefinitions.map(([key, label, max, target, advice]) => {
-    const value = typeof inputs[key] === 'number' && Number.isFinite(inputs[key]) ? inputs[key] : null
-    return { key, label, max, target, advice, value, percent: value === null ? null : Math.max(0, Math.min(100, value / max * 100)) }
-  })
+  const skills = profileSkills(inputs)
   const trend = ordered.filter(record => Number.isFinite(record.result?.placement_probability) && record.result.placement_probability >= 0 && record.result.placement_probability <= 1).map(record => ({ date: record.created_at, score: Math.round(record.result.placement_probability * 100), modelVersion: record.result.model_version || null }))
   const change = readinessChange(trend)
   const suggestions = skills.slice(0, 5).filter(skill => skill.value !== null).sort((a, b) => a.value / a.target - b.value / b.target).slice(0, 3).map(skill => ({
+    skillKey: skill.key,
     title: skill.value < skill.target ? `Focus on ${skill.label}` : `Keep building ${skill.label}`,
     context: `Latest check: ${Number(skill.value.toFixed(1))}/${skill.max}. Suggested practice goal: ${skill.target}/${skill.max}.`,
     action: skill.advice,
@@ -33,6 +31,13 @@ export function studentAnalytics(records = []) {
     change: ordered.length > 1 && typeof inputs[key] === 'number' && typeof first.inputs?.[key] === 'number' ? inputs[key] - first.inputs[key] : null,
   }))
   return { latest, trend, change, skills, suggestions, counters }
+}
+
+export function profileSkills(inputs = {}) {
+  return skillDefinitions.map(([key, label, max, target, advice]) => {
+    const value = typeof inputs[key] === 'number' && Number.isFinite(inputs[key]) && inputs[key] >= 0 && inputs[key] <= max ? inputs[key] : null
+    return { key, label, max, target, advice, value, percent: value === null ? null : value / max * 100 }
+  })
 }
 
 export function readinessChange(points) {

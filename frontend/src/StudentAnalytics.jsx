@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { readinessChange, studentAnalytics } from './lib/studentAnalytics'
 import './StudentAnalytics.css'
+import PracticeFocus from './PracticeFocus'
 
 const shortDate = date => new Date(date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 const deltaLabel = value => value > 0 ? `+${value}` : String(value)
@@ -27,6 +28,6 @@ export default function StudentAnalytics({ records = [], onCheck }) {
       <section className="student-skills" aria-labelledby="student-skills-title"><h3 id="student-skills-title">Your skill profile</h3><p>Latest saved model inputs; some fields may use form defaults. Each bar uses the scale shown.</p><div className="student-skill-list">{data.skills.map(skill => <div className="student-skill" key={skill.key}><div><span>{skill.label}</span><strong>{skill.value === null ? 'Not recorded' : `${Number(skill.value.toFixed(1))} / ${skill.max}`}</strong></div><div className="student-skill-track" aria-hidden="true"><span style={{ width: `${skill.percent ?? 0}%` }} /></div></div>)}</div></section>
     </div>
     <section className="student-experience" aria-label="Experience recorded in your latest assessment">{data.counters.map(counter => <div key={counter.key}><span>{counter.label}</span><strong>{counter.value ?? '—'}</strong><small>{counter.change === null ? 'Latest check' : `${deltaLabel(counter.change)} since first check`}</small></div>)}</section>
-    <section className="student-suggestions" aria-labelledby="student-suggestions-title"><div className="suggestions-intro"><h3 id="student-suggestions-title">A plan for your next step.</h3><p>Start with one area this week. These suggestions use your latest profile; practice goals are guidance, not recruiter eligibility cutoffs.</p></div><div className="student-advice-list">{data.suggestions.map((suggestion, index) => <details key={suggestion.title} open={index === 0}><summary>{suggestion.title}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5" /></svg></summary><p className="advice-context">{suggestion.context}</p><p>{suggestion.action}</p></details>)}</div></section>
+    <PracticeFocus suggestions={data.suggestions} skills={data.skills} />
   </section>
 }
