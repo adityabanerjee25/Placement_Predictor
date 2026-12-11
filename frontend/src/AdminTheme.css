@@ -76,3 +76,13 @@
 .admin-page .admin-pie-chart .grid > :is(svg,div) { grid-area: 1 / 1; }
 .admin-page .admin-pie-chart .pointer-events-none { display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .admin-page .admin-pie-chart .pointer-events-none > div { display: flex; align-items: center; justify-content: center; }
+.admin-page :is(.kpi-strip,.admin-stat-grid,.report-summary,.report-list) > div {
+  background: #bef3fe;
+  border-color: #00bae2;
+  box-shadow: none;
+  color: #0e100f;
+}
+.admin-page :is(.kpi-strip,.admin-stat-grid,.report-summary,.report-list) > div :is(span,strong,small,b,p) {
+  color: #0e100f;
+}
+.admin-page .kpi-strip .up { color: #125864; }
