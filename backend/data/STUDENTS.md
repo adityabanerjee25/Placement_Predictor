@@ -36,6 +36,13 @@ Charts compare estimates only when all displayed checks share a known model
 version. Weekly plans use saved assessment inputs, coding revisions, and GitHub
 gaps; no external language model receives student data.
 
+Student features have separate browser pages under `#dashboard`: `/coding`,
+`/github`, `/readiness`, `/plan`, `/history`, and `/check`. The sidebar shows the
+current page and collapses into a Pages menu on mobile. Direct links, refresh,
+and browser Back/Forward retain the selected page. Visited forms keep unfinished
+edits when switching pages within the same dashboard session; refreshing the
+browser still requires saving those edits first.
+
 No training dataset or model artifact is imported into MongoDB. Legacy local
 SQLite files are preserved on disk but are no longer read by the running app.
 The database may contain other pre-existing collections; this code does not
