@@ -34,6 +34,7 @@ export async function createPrediction(profile) {
   }
   const data = await response.json()
   return {
+    inputs: payload,
     readiness: { score: Math.round(data.placement_probability * 100), level: data.confidence },
     prediction: data.will_be_placed ? 'Placed' : 'Not placed',
     probability: data.placement_probability,
