@@ -7,6 +7,5 @@
 .performance-recommendations{border-top:1px solid #d9dfeb;padding-top:24px}.performance-recommendations h4{font:30px/1.15 var(--serif);margin:0 0 10px}.performance-recommendations>p{font-size:13px;line-height:1.6;color:#526078}.performance-recommendations .suggestions details p{padding:16px 0 0;border:0}
 .result-next .result-hint{font-size:13px;line-height:1.7;margin-bottom:20px}
 @keyframes performance-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@media(max-width:1100px) and (min-width:761px){.result-overview{grid-template-columns:1fr}.result-next{border-left:0;border-top:1px solid #d9dfeb;padding:30px 0 0}}
 @media(max-width:480px){.result-next .performance-scores{grid-template-columns:1fr}.performance-score{padding:14px}}
 @media(prefers-reduced-motion:reduce){.performance-track span{animation:none}}
