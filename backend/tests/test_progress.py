@@ -1,5 +1,5 @@
 from datetime import timedelta
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import mongomock
 import pytest
@@ -43,3 +43,19 @@ def test_coding_log_validates_inputs_and_requires_login(progress_client):
     assert client.post('/api/student/coding/goal', json={'weekly_goal': 0}, headers=first).status_code == 422
     for title, url in [('', None), ('Example', 'javascript:alert(1)')]:
         assert client.post('/api/student/coding/questions', json={'title': title, 'url': url, 'topic': 'Graphs', 'difficulty': 'Hard'}, headers=first).status_code == 422
+
+
+def test_github_dashboard_persists_compares_and_isolates_reviews(progress_client):
+    client, db, (first, second) = progress_client
+    assert client.get('/api/student/github', headers=first).json()['review'] is None
+    review = {'username': 'example', 'summary': {'projectCount': 1, 'codingProficiency': 5, 'languages': ['Python']}, 'repositories': []}
+    with patch('backend.api.progress.scan_github', new=AsyncMock(return_value=review)):
+        response = client.post('/api/student/github', headers=first, json={'username': 'example'})
+        assert response.status_code == 200
+        assert response.json()['review']['previous_summary'] is None
+        response = client.post('/api/student/github', headers=first, json={'username': 'example'})
+        assert response.json()['review']['previous_summary']['projectCount'] == 1
+    assert client.get('/api/student/github', headers=first).json()['review']['scanned_at']
+    assert client.get('/api/student/github', headers=second).json()['review'] is None
+    assert client.get('/api/student/github').status_code == 401
+    assert client.post('/api/student/github', headers=first, json={'username': '../private'}).status_code == 422

@@ -13,7 +13,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 from .resume import extract_resume
 from .github import scan_github
-from .database import list_students, authenticate, current_user, get_database, save_result, history, admin_analytics
+from .database import list_students, authenticate, current_user, get_database, save_result, history, admin_analytics, save_github_review
 from pymongo.errors import PyMongoError
 from .progress import router as progress_router
 
@@ -262,7 +262,7 @@ async def github_profile(username: str, request: Request = None):
     result = await scan_github(username)
     if request and request.headers.get('authorization'):
         user = current_user(request, 'student')
-        get_database().github_reviews.replace_one({'_id': user['_id']}, {'_id': user['_id'], **result}, upsert=True)
+        save_github_review(user['_id'], result)
     return result
 
 

@@ -72,6 +72,15 @@ def history(student_id):
     return list(get_database().readiness_results.find({'student_id': student_id}, {'_id': 0}).sort('created_at', -1))
 
 
+def save_github_review(student_id, result):
+    db = get_database()
+    previous = db.github_reviews.find_one({'_id': student_id})
+    record = {**result, 'scanned_at': datetime.now(timezone.utc).isoformat(),
+              'previous_summary': previous.get('summary') if previous and previous.get('username', '').lower() == result['username'].lower() else None}
+    db.github_reviews.replace_one({'_id': student_id}, {'_id': student_id, **record}, upsert=True)
+    return record
+
+
 def list_students():
     db = get_database()
     students = []

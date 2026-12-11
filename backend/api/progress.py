@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 from . import database as storage
+from .github import scan_github
 
 router = APIRouter(prefix='/api/student')
 
@@ -74,3 +75,20 @@ def set_coding_goal(goal: CodingGoal, request: Request):
     user = storage.current_user(request, 'student')
     storage.get_database().coding_settings.update_one({'_id': user['_id']}, {'$set': goal.model_dump()}, upsert=True)
     return goal.model_dump()
+
+
+class GithubAccount(BaseModel):
+    username: str = Field(pattern=r'^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$')
+
+
+@router.get('/github')
+def saved_github(request: Request):
+    user = storage.current_user(request, 'student')
+    return {'review': storage.get_database().github_reviews.find_one({'_id': user['_id']}, {'_id': 0})}
+
+
+@router.post('/github')
+async def refresh_github(account: GithubAccount, request: Request):
+    user = storage.current_user(request, 'student')
+    result = await scan_github(account.username)
+    return {'review': storage.save_github_review(user['_id'], result)}
