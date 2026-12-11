@@ -1,7 +1,9 @@
 /* GSAP-inspired black and cyan admin palette, scoped away from student pages. */
 .admin-page, .admin-auth-page {
   --cream: #0e100f;
-  --ink: #f5f5f5;
+  --ink: #fffce1;
+  --admin-white: #fffce1;
+  --admin-yellow: #f6c453;
   --blue: #00bae2;
   --admin-accent: #00bae2;
   --admin-accent-soft: #bef3fe;
@@ -39,7 +41,7 @@
 .admin-page .cohort-table tbody tr:hover { background: #14272b; }
 .admin-page :is(.student-state,.state-building) { background: #353a37; color: #f5f5f5; border: 1px solid #656a67; }
 .admin-page .state-ready { background: var(--admin-accent-soft); color: #0e100f; }
-.admin-page .state-promising { background: #737974; color: #fff; }
+.admin-page .state-promising { background: var(--admin-yellow); color: #0e100f; border: 1px solid var(--admin-yellow); }
 .admin-page :is(.student-track,.focus-signal>div) { background: #234047; }
 .admin-page :is(.student-track>span,.focus-signal em,.legend-current,.dot-ready) { background: var(--admin-chart-primary); }
 .admin-page :is(.legend-base,.dot-promising) { background: var(--admin-chart-secondary); }
@@ -86,3 +88,8 @@
   color: #0e100f;
 }
 .admin-page .kpi-strip .up { color: #125864; }
+.admin-page :is(.star,.admin-roles span:first-child,.focus-signal b,.activity-row strong) { color: var(--admin-yellow); }
+.admin-page :is(.legend-base,.dot-promising) { background: var(--admin-yellow); }
+.admin-page .baseline-chip { background: var(--admin-yellow); color: #0e100f; border-color: var(--admin-yellow); }
+.admin-page .admin-note b { color: var(--admin-yellow); }
+.admin-page .form-error, .admin-auth-page .form-error { color: var(--admin-white); border-left-color: var(--admin-yellow); }
