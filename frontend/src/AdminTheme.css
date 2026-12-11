@@ -67,3 +67,12 @@
 .admin-page .admin-nav button:hover { background: #14272b; color: var(--admin-accent-soft); }
 .admin-page .admin-radar-chart { width: min(100%, 340px); margin: 12px auto 20px; --chart-background: #191b1a; --chart-label: #bef3fe; --chart-grid: #48666d; --chart-foreground: #fff; --border: #48666d; }
 .admin-page .admin-radar-chart svg { max-width: 100%; }
+.admin-page .admin-pie-chart { width: min(100%, 280px); margin: 18px auto; --chart-background: #191b1a; --chart-foreground: #fff; --chart-foreground-muted: #b5b8b6; --chart-label: #bef3fe; }
+.admin-page .admin-pie-chart svg { max-width: 100%; }
+.admin-page .admin-pie-center { display: flex; flex-direction: column; align-items: center; line-height: 1.15; color: #fff; }
+.admin-page .admin-pie-center strong { font: 600 32px Georgia, serif; }
+.admin-page .admin-pie-center small { color: #b5b8b6; font-size: 12px; }
+.admin-page .admin-pie-chart .grid { display: grid; place-items: center; }
+.admin-page .admin-pie-chart .grid > :is(svg,div) { grid-area: 1 / 1; }
+.admin-page .admin-pie-chart .pointer-events-none { display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.admin-page .admin-pie-chart .pointer-events-none > div { display: flex; align-items: center; justify-content: center; }
