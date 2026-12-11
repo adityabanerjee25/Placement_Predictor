@@ -13,6 +13,8 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 from .resume import extract_resume
 from .github import scan_github
+from .database import list_students, authenticate, current_user, get_database, save_result, history, admin_analytics
+from pymongo.errors import PyMongoError
 
 # Setup pathing
 API_DIR = Path(__file__).resolve().parent
@@ -91,7 +93,24 @@ def get_model():
             MODEL_PIPELINE = None
     return MODEL_PIPELINE
 
+class FormInputs(BaseModel):
+    ssc_p: float | None = Field(default=None, ge=0, le=100)
+    hsc_p: float | None = Field(default=None, ge=0, le=100)
+    cgpa: float | None = Field(default=None, ge=0, le=10)
+    etest_p: float | None = Field(default=None, ge=0, le=100)
+    branch: str | None = Field(default=None, max_length=40)
+    workex: str | None = Field(default=None, pattern='^(Yes|No)$')
+    communication_level: str | None = Field(default=None, pattern='^(Beginner|Intermediate|Advanced)$')
+    project_count: int | None = Field(default=None, ge=0)
+    coding_proficiency: float | None = Field(default=None, ge=0, le=10)
+    coding_problems_solved: int | None = Field(default=None, ge=0)
+    certification_count: int | None = Field(default=None, ge=0)
+    hackathon_count: int | None = Field(default=None, ge=0)
+    open_source_contributions: int | None = Field(default=None, ge=0)
+
+
 class StudentProfile(BaseModel):
+    form_inputs: FormInputs | None = None
     branch: str = Field(default="CSE")
     college_tier: str = Field(default="Tier-2")
     cgpa: float = Field(default=7.8, ge=0.0, le=10.0)
@@ -110,106 +129,52 @@ class StudentProfile(BaseModel):
     extracurriculars: int = Field(default=2, ge=0)
 
 class LoginRequest(BaseModel):
-    email: str
-    password: str
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=1, max_length=1024)
 
-DEMO_TOKEN = "local-demo-token"
-ADMIN_TOKEN = "local-admin-token"
+@app.exception_handler(PyMongoError)
+async def database_error(request, exc):
+    return JSONResponse(status_code=503, content={"detail": "Database unavailable. Check MongoDB connectivity."})
 
 @app.post("/api/auth/login")
 async def login(credentials: LoginRequest):
-    if credentials.email != "demo@placementpulse.com" or credentials.password != "placementpulse":
-        raise HTTPException(status_code=401, detail="Invalid email or password")
-    return {"token": DEMO_TOKEN, "user": {"name": "Demo Student", "role": "student"}}
+    return authenticate(credentials.email, credentials.password, 'student')
 
 @app.post("/api/auth/admin/login")
 async def admin_login(credentials: LoginRequest):
-    if credentials.email != "admin@placementpulse.com" or credentials.password != "adminpulse":
-        raise HTTPException(status_code=401, detail="Invalid admin email or password")
-    return {"token": ADMIN_TOKEN, "user": {"name": "Placement Admin", "role": "admin"}}
+    return authenticate(credentials.email, credentials.password, 'admin')
 
 def require_admin(request: Request):
-    if request.headers.get("authorization") != f"Bearer {ADMIN_TOKEN}":
-        raise HTTPException(status_code=401, detail="Admin authentication required")
+    return current_user(request, 'admin')
+
+
+@app.get("/api/admin/students")
+async def admin_students(request: Request):
+    require_admin(request)
+    return {'students': [{**student, 'history': history(student['id'])} for student in list_students()]}
 
 @app.get("/api/admin/insights")
 async def admin_insights(request: Request):
     require_admin(request)
-    data_path = PROJECT_ROOT / "data" / "raw" / "student_placement_synthetic.csv"
-    if not data_path.exists():
-        raise HTTPException(status_code=503, detail="Backend dataset is unavailable")
-    df = pd.read_csv(data_path)
-    placed = pd.to_numeric(df["placement_status"], errors="coerce").fillna(0)
-    model = get_model()
-    try:
-        probabilities = model.predict_proba(df[ALL_FEATURES])[:, 1] if model is not None else placed
-    except Exception as exc:
-        # Keep analytics available while an old serialized model is being replaced.
-        print(f"Admin inference warning, using placement status fallback: {exc}")
-        probabilities = placed.to_numpy(dtype=float)
-    salary_column = "salary_package_lpa" if "salary_package_lpa" in df else "salary_package"
-    by_branch = []
-    for branch, group in df.assign(_placed=placed, _probability=probabilities).groupby("branch", sort=True):
-        by_branch.append({
-            "branch": branch,
-            "count": int(len(group)),
-            "placementRate": round(float(group["_placed"].mean() * 100), 1),
-            "averageReadiness": round(float(group["_probability"].mean() * 100), 1),
-        })
-    cohorts = []
-    enriched = df.assign(_placed=placed, _probability=probabilities)
-    for (branch, tier), group in enriched.groupby(["branch", "college_tier"], sort=True):
-        cohort_salaries = pd.to_numeric(group[salary_column], errors="coerce").dropna() if salary_column in group else pd.Series(dtype=float)
-        cohorts.append({
-            "branch": branch,
-            "collegeTier": tier,
-            "count": int(len(group)),
-            "placed": int(group["_placed"].sum()),
-            "placementRate": round(float(group["_placed"].mean() * 100), 1),
-            "averageCgpa": round(float(group["cgpa"].mean()), 2),
-            "averageReadiness": round(float(group["_probability"].mean() * 100), 1),
-            "averageSalary": round(float(cohort_salaries.mean()), 2) if not cohort_salaries.empty else None,
-        })
-    focus = [{"label": label, "value": round(float(df[column].mean()), 1)} for label, column in [("Communication", "communication_skills"), ("Open source", "open_source_contributions"), ("Certifications", "certifications")]]
-    readiness_mix = {
-        "Ready": int(np.sum(probabilities >= 0.75)),
-        "Promising": int(np.sum((probabilities >= 0.5) & (probabilities < 0.75))),
-        "Building": int(np.sum(probabilities < 0.5)),
-    }
-    feature_means = [
-        {"label": "CGPA", "value": round(float(df["cgpa"].mean() / 10 * 100), 1)},
-        {"label": "Coding", "value": round(float(df["coding_skills"].mean() / 10 * 100), 1)},
-        {"label": "DSA", "value": round(float(df["dsa_score"].mean() / 10 * 100), 1)},
-        {"label": "Aptitude", "value": round(float(df["aptitude_score"].mean()), 1)},
-        {"label": "Communication", "value": round(float(df["communication_skills"].mean() / 10 * 100), 1)},
-    ]
-    salaries = pd.to_numeric(df[salary_column], errors="coerce").dropna() if salary_column in df else pd.Series(dtype=float)
-    return {
-        "totalStudents": int(len(df)),
-        "placedRate": round(float(placed.mean() * 100), 1),
-        "unplacedRate": round(float((1 - placed.mean()) * 100), 1),
-        "placementRate": round(float(placed.mean() * 100), 1),
-        "averageReadiness": round(float(np.mean(probabilities) * 100), 1),
-        "averagePackage": round(float(salaries.mean()), 2) if not salaries.empty else None,
-        "byBranch": by_branch,
-        "focusSignals": focus,
-        "readinessMix": readiness_mix,
-        "featureMeans": feature_means,
-        "cohorts": cohorts,
-    }
+    return admin_analytics()
 
 @app.get("/api/dashboard/summary")
 async def dashboard_summary(request: Request):
-    if request.headers.get("authorization") != f"Bearer {DEMO_TOKEN}":
-        raise HTTPException(status_code=401, detail="Authentication required")
+    user = current_user(request, 'student')
+    records = history(user['_id'])
+    latest = records[0]['result'] if records else None
     return {
-        "readinessScore": 0,
-        "readinessLevel": "No checks yet",
-        "profileCompletion": 0,
-        "predictions": 0,
-        "focusAreas": [],
-        "recentActivity": [],
+        'readinessScore': round(latest['placement_probability'] * 100, 1) if latest else 0,
+        'readinessLevel': latest['confidence'] if latest else 'No checks yet',
+        'profileCompletion': 100 if records else 0, 'predictions': len(records),
+        'focusAreas': latest['recommendations'] if latest else [],
+        'recentActivity': [{'label': f"Readiness check: {round(record['result']['placement_probability'] * 100, 1)}%", 'date': record['created_at'][:10]} for record in records[:6]],
+        'history': records,
     }
+
+@app.get("/api/readiness/history")
+async def readiness_history(request: Request):
+    return {'results': history(current_user(request, 'student')['_id'])}
 
 
 def generate_recommendations(data: dict, proba: float) -> List[str]:
@@ -270,7 +235,7 @@ async def extract_document(file: UploadFile = File(...)):
 
 
 @app.get("/api/striver/{username}")
-async def striver_profile(username: str):
+async def striver_profile(username: str, request: Request = None):
     if not re.fullmatch(r"[A-Za-z0-9_-]{3,40}", username):
         raise HTTPException(status_code=400, detail="Enter a valid public Striver username")
     try:
@@ -282,20 +247,36 @@ async def striver_profile(username: str):
             raise ValueError("Invalid solved count")
     except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
         raise HTTPException(status_code=502, detail="Striver profile could not be checked") from exc
-    return {"username": username, "totalSolved": count, "source": "Public takeUforward statistics via tuf-stats.tashif.codes"}
+    result = {"username": username, "totalSolved": count, "source": "Public takeUforward statistics via tuf-stats.tashif.codes"}
+    if request and request.headers.get('authorization'):
+        user = current_user(request, 'student')
+        get_database().striver_profiles.replace_one({'_id': user['_id']}, {'_id': user['_id'], **result}, upsert=True)
+    return result
 
 
 @app.get("/api/github/{username}")
-async def github_profile(username: str):
-    return await scan_github(username)
+async def github_profile(username: str, request: Request = None):
+    result = await scan_github(username)
+    if request and request.headers.get('authorization'):
+        user = current_user(request, 'student')
+        get_database().github_reviews.replace_one({'_id': user['_id']}, {'_id': user['_id'], **result}, upsert=True)
+    return result
 
 
 @app.post("/api/predict")
 @app.post("/api/index.py/api/predict")
 @app.post("/api/index.py")
-async def predict_single(student: StudentProfile):
+async def predict_single(student: StudentProfile, request: Request):
+    user = current_user(request, 'student') if request.headers.get('authorization') else None
+    result = calculate_prediction(student)
+    if user:
+        save_result(user['_id'], student.model_dump(exclude={'form_inputs'}), student.form_inputs.model_dump() if student.form_inputs else {}, result)
+    return result
+
+
+def calculate_prediction(student: StudentProfile):
     model = get_model()
-    data_dict = student.model_dump()
+    data_dict = student.model_dump(exclude={'form_inputs'})
     df_input = pd.DataFrame([data_dict])
     
     if model is None:
@@ -320,7 +301,8 @@ async def predict_single(student: StudentProfile):
 
 @app.post("/api/batch")
 @app.post("/api/index.py/api/batch")
-async def predict_batch(file: UploadFile = File(...)):
+async def predict_batch(request: Request, file: UploadFile = File(...)):
+    require_admin(request)
     try:
         content = await file.read()
         df = pd.read_csv(pd.io.common.BytesIO(content))
@@ -331,31 +313,14 @@ async def predict_batch(file: UploadFile = File(...)):
     if missing_cols:
         raise HTTPException(status_code=400, detail=f"CSV missing required columns: {missing_cols}")
 
-    model = get_model()
-    if model is not None:
-        try:
-            preds = model.predict(df[ALL_FEATURES])
-            probas = model.predict_proba(df[ALL_FEATURES])[:, 1]
-        except Exception:
-            probas = np.clip(
-                (df["cgpa"] / 10 * 0.25) +
-                (df["coding_skills"] / 10 * 0.25) +
-                (df["dsa_score"] / 10 * 0.20) +
-                (df["aptitude_score"] / 100 * 0.15) -
-                (df["backlogs"] * 0.15),
-                0.05, 0.99
-            )
-            preds = (probas >= 0.5).astype(int)
-    else:
-        probas = np.clip(
-            (df["cgpa"] / 10 * 0.25) +
-            (df["coding_skills"] / 10 * 0.25) +
-            (df["dsa_score"] / 10 * 0.20) +
-            (df["aptitude_score"] / 100 * 0.15) -
-            (df["backlogs"] * 0.15),
-            0.05, 0.99
-        )
-        preds = (probas >= 0.5).astype(int)
+    if len(df) > 1000:
+        raise HTTPException(400, 'Batch limit is 1000 students')
+    try:
+        results = [calculate_prediction(StudentProfile(**row)) for row in df[ALL_FEATURES].to_dict(orient='records')]
+    except ValueError as exc:
+        raise HTTPException(400, 'CSV contains invalid student profile values') from exc
+    preds = np.array([result['will_be_placed'] for result in results])
+    probas = np.array([result['placement_probability'] for result in results])
 
     df["Predicted_Status"] = np.where(preds == 1, "Placed", "Not Placed")
     df["Placement_Probability"] = np.round(probas, 4)
@@ -363,13 +328,15 @@ async def predict_batch(file: UploadFile = File(...)):
     total = len(df)
     placed = int(np.sum(preds))
 
-    return {
+    report = {
         "total_records": total,
         "placed_count": placed,
         "unplaced_count": total - placed,
         "placement_rate": round(placed / total, 4) if total > 0 else 0,
         "sample_records": df.head(30).replace({np.nan: None}).to_dict(orient="records")
     }
+    get_database().admin_reports.insert_one({'report': report, 'model_version': MODEL_VERSION})
+    return report
 
 if __name__ == "__main__":
     import uvicorn

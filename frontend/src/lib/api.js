@@ -6,6 +6,7 @@ const userKey = 'placementpulse_user'
 
 export async function createPrediction(profile) {
   const payload = {
+    form_inputs: profile,
     branch: profile.branch,
     college_tier: 'Tier-2',
     cgpa: profile.cgpa,
@@ -24,7 +25,7 @@ export async function createPrediction(profile) {
     extracurriculars: 0,
   }
   const response = await fetch(`${API_BASE}/predict`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}) },
     body: JSON.stringify(payload),
   })
   if (!response.ok) {
@@ -53,7 +54,7 @@ export async function extractDocument(file) {
 }
 
 export async function getStriverProfile(username) {
-  const response = await fetch(`${API_BASE}/striver/${encodeURIComponent(striverUsername(username))}`)
+  const response = await fetch(`${API_BASE}/striver/${encodeURIComponent(striverUsername(username))}`, { headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {} })
   if (!response.ok) {
     const detail = await response.json().catch(() => null)
     throw new Error(detail?.detail || 'Striver profile unavailable')
@@ -62,7 +63,7 @@ export async function getStriverProfile(username) {
 }
 
 export async function getGithubReview(username) {
-  const response = await fetch(`${API_BASE}/github/${encodeURIComponent(username)}`)
+  const response = await fetch(`${API_BASE}/github/${encodeURIComponent(username)}`, { headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {} })
   if (!response.ok) {
     const detail = await response.json().catch(() => null)
     throw new Error(detail?.detail || 'GitHub scan unavailable')
@@ -112,5 +113,11 @@ export async function uploadAdminCsv(file) {
   form.append('file', file)
   const response = await fetch(`${API_BASE}/batch`, { method: 'POST', headers: { Authorization: `Bearer ${getToken()}` }, body: form })
   if (!response.ok) throw new Error('CSV processing failed')
+  return response.json()
+}
+
+export async function getAdminStudents() {
+  const response = await fetch(`${API_BASE}/admin/students`, { headers: { Authorization: `Bearer ${getToken()}` } })
+  if (!response.ok) throw new Error('Student records unavailable. Check that the backend is running and sign in again.')
   return response.json()
 }
