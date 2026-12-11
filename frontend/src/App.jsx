@@ -1,6 +1,11 @@
+import HowItWorksFlight from './HowItWorksFlight'
+import ScrollFlight from './ScrollFlight'
+import CyanStory from './CyanStory'
+import LetterTeleport from './LetterTeleport'
 import AdminPieChart from './AdminPieChart.jsx'
 import AdminRadarChart from './AdminRadarChart.jsx'
 import StudentDashboard from './StudentDashboard'
+import OnboardingTour from './OnboardingTour'
 import ResultNextSteps from './ResultNextSteps'
 import { isStudentRoute } from './lib/studentNavigation'
 import GithubResults from './GithubResults'
@@ -37,7 +42,7 @@ function AuthModal({ onClose, onLogin }) {
 }
 
 function Dashboard({ user, onLogout }) {
-  return <StudentDashboard user={user} onLogout={onLogout} renderAssessment={onClose => <ReadinessPage embedded onClose={onClose} />} />
+  return <StudentDashboard user={user} onLogout={onLogout} renderAssessment={onClose => <><OnboardingTour variant="readiness" /><ReadinessPage embedded onClose={onClose} /></>} />
 }
 
 const initialProfile = { ssc_p: '', hsc_p: '', cgpa: '', branch: 'CSE', workex: 'No', etest_p: '', project_count: '', coding_proficiency: '', coding_problems_solved: '', certification_count: '', hackathon_count: '', open_source_contributions: '', communication_level: 'Intermediate' }
@@ -148,25 +153,25 @@ function App() {
     return () => window.removeEventListener('hashchange', syncRoute)
   }, [])
   if (showAuth && !user) return <AuthModal onClose={() => { setShowAuth(false); if (isStudentRoute(window.location.hash)) window.location.hash = '#top' }} onLogin={(loggedInUser) => { setUser(loggedInUser); setShowAuth(false); setShowDashboard(true); if (!isStudentRoute(window.location.hash)) window.location.hash = '#dashboard' }} />
-  if (showIntake) return <ReadinessPage onClose={() => setShowIntake(false)} />
+  if (showIntake) return <><OnboardingTour variant="readiness" /><ReadinessPage onClose={() => setShowIntake(false)} /></>
   if (showAdminLogin) return <AdminLogin onBack={() => setShowAdminLogin(false)} onLogin={() => { setShowAdminLogin(false); setShowAdmin(true) }} />
-  if (showAdmin) return <AdminPageLive onBack={() => setShowAdmin(false)} />
+  if (showAdmin) return <><OnboardingTour variant="admin" /><AdminPageLive onBack={() => setShowAdmin(false)} /></>
   if (showDashboard && user) return <Dashboard user={user} onLogout={() => { logout(); window.location.hash = '#top'; setUser(null); setShowDashboard(false); setShowIntake(false); setShowAdmin(false); setShowAdminLogin(false) }} />
   return <LandingMotion>
     <nav className="nav shell"><a className="brand" href="#top">PLACEMENT<span>PULSE</span></a><div className="nav-links"><a href="#how-it-works">How it works</a><a href="#topics">What we look at</a><a href="#faq">FAQs</a></div><div className="nav-actions">{user ? <button className="login-btn" onClick={() => { window.location.hash = '#dashboard'; setShowDashboard(true) }}>Dashboard</button> : <><button className="admin-login-link" onClick={() => setShowAdminLogin(true)}>Admin login</button><button className="login-btn" onClick={() => setShowAuth(true)}>Log in</button></>}</div></nav>
     <section className="hero shell" id="top"><div className="doodle star star-one">✦</div><div className="doodle star star-two">✧</div><div className="doodle circle circle-one" /><div className="doodle circle circle-two" /><div className="doodle arrow arrow-one">↗</div><div className="doodle arrow arrow-two">↙</div><div className="doodle note note-one">▱</div><div className="doodle note note-two">⌁</div><p className="eyebrow">PLACEMENTPULSE</p><h1>Know where you stand.<br /><i>Grow from there.</i></h1><p className="hero-copy">A clearer view of your placement readiness — shaped by your strengths, your story, and what you can do next.</p><button className="primary-btn" onClick={() => setShowIntake(true)}>Check your readiness <span>→</span></button><p className="fine-print">It takes about 2 minutes.</p></section>
-    <section className="intro shell" id="how-it-works"><p className="section-kicker">HOW IT WORKS</p><h2>From profile to possibility,<br />we make readiness feel simple.</h2><p className="section-sub">No black boxes. Just a thoughtful look at what you already bring — and the next small step worth taking.</p></section>
+    <CyanStory/><ScrollFlight/><HowItWorksFlight><section className="intro shell" id="how-it-works"><p className="section-kicker">HOW IT WORKS</p><h2>From profile to possibility,<br />we make readiness feel simple.</h2><p className="section-sub">No black boxes. Just a thoughtful look at what you already bring — and the next small step worth taking.</p></section>
     <section className="steps shell">
       <article className="step"><div className="step-visual visual-profile"><div className="profile-card"><div className="avatar">AR</div><strong>Your profile</strong><span>Academics · Skills · Goals</span><div className="mini-bar"><b /></div></div><div className="spark">✦</div></div><div className="step-copy"><Mark>STEP 1</Mark><h3>Bring your whole story</h3><p>Share the academic, technical, coding and employability signals that make your profile yours. Or upload a resume and let us help fill it in.</p></div></article>
       <article className="step reverse"><div className="step-visual visual-match"><div className="score-card"><span>READINESS SNAPSHOT</span><strong>78<span>%</span></strong><div className="score-track"><b /></div><small>Looking good — with room to grow</small></div><div className="orbit orbit-a">●</div><div className="orbit orbit-b">●</div></div><div className="step-copy"><Mark>STEP 2</Mark><h3>See the bigger picture</h3><p>Our models compare your profile with patterns from placement data and return an estimate you can actually understand.</p></div></article>
       <article className="step"><div className="step-visual visual-focus"><div className="focus-card"><span>YOUR NEXT FOCUS</span><strong>Build one<br />strong project</strong><div className="focus-line" /></div><div className="doodle-arrow">↗</div></div><div className="step-copy"><Mark>STEP 3</Mark><h3>Find your next best move</h3><p>Get a short, useful list of improvement suggestions — from aptitude practice to projects, coding consistency, and more.</p></div></article>
       <article className="step reverse"><div className="step-visual visual-progress"><div className="progress-card"><span>YOUR PROGRESS</span><div className="bars"><i /><i /><i /><i /><i /></div><small>Small steps add up.</small></div><div className="heart">♡</div></div><div className="step-copy"><Mark>STEP 4</Mark><h3>Turn insight into momentum</h3><p>Come back as you grow. Track the signals that matter and walk into placement season with more clarity and confidence.</p></div></article>
     </section>
-    <section className="topics shell" id="topics"><p className="section-kicker">A LITTLE MORE SIGNAL, A LOT LESS NOISE</p><h2>Everything that makes<br />you <i>you</i>.</h2><div className="topic-grid">{topics.map(([label, color]) => <span className="topic" key={label}><b className={color} />{label}</span>)}</div></section>
+    </HowItWorksFlight><section className="topics shell" id="topics"><p className="section-kicker">A LITTLE MORE SIGNAL, A LOT LESS NOISE</p><h2>Everything that makes<br />you <i>you</i>.</h2><div className="topic-grid">{topics.map(([label, color]) => <span className="topic" key={label}><b className={color} />{label}</span>)}</div></section>
     <section className="audience shell"><h2>Made for every kind<br />of <i>starting point</i>.</h2><div className="audience-grid"><div><h3>Students</h3><p>Turn a vague “am I ready?” into a clear view of your strengths and next steps.</p></div><div><h3>Placement cells</h3><p>See patterns across cohorts and help more students get ready, earlier.</p></div><div><h3>Mentors & guides</h3><p>Bring a shared language to the conversations that help careers take shape.</p></div></div></section>
     <section className="faq shell" id="faq"><h2>Frequently Asked Questions</h2><div className="faq-list">{faqs.map(([question, answer], index) => <div className={`faq-item ${openFaq === index ? 'open' : ''}`} key={question}><button aria-expanded={openFaq === index} aria-controls={`faq-answer-${index}`} onClick={() => setOpenFaq(openFaq === index ? null : index)}><span>{question}</span><b>⌄</b></button><p id={`faq-answer-${index}`} hidden={openFaq !== index}>{answer}</p></div>)}</div></section>
     <section className="cta shell"><div className="cta-spark">✦</div><h2>Start with where<br />you are.</h2><p>It takes 2 minutes to get a clearer picture. It takes a little curiosity to make it useful.</p><button className="dark-btn" onClick={() => setShowIntake(true)}>Check your readiness <span>→</span></button></section>
-    <footer className="footer shell"><a className="brand light" href="#top">PLACEMENT<span>PULSE</span></a><div><a href="#faq">FAQs</a><a href="#how-it-works">How it works</a><a href="#topics">Privacy & responsible use</a></div><small>Built for better beginnings · 2026</small></footer>
+    <section className="teleport-finale shell" aria-label="From profile to possibility"><LetterTeleport/></section><footer className="footer shell"><a className="brand light" href="#top">PLACEMENT<span>PULSE</span></a><div><a href="#faq">FAQs</a><a href="#how-it-works">How it works</a><a href="#topics">Privacy & responsible use</a></div><small>Built for better beginnings · 2026</small></footer>
   </LandingMotion>
 }
 export default App

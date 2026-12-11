@@ -4,9 +4,11 @@ import DashboardGithub from './DashboardGithub'
 import StudentAnalytics from './StudentAnalytics'
 import WeeklyPlan from './WeeklyPlan'
 import ReadinessHistory from './ReadinessHistory'
-import { getDashboardSummary } from './lib/api'
+import { getDashboardSummary, getDetailedRecommendations } from './lib/api'
+import Recommendations from './Recommendations'
 import { studentPage, studentPages } from './lib/studentNavigation'
 import './StudentDashboard.css'
+import OnboardingTour from './OnboardingTour'
 
 export default function StudentDashboard({ user, onLogout, renderAssessment }) {
   const [page, setPage] = useState(() => studentPage(window.location.hash))
@@ -16,9 +18,20 @@ export default function StudentDashboard({ user, onLogout, renderAssessment }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
+  const [guidance, setGuidance] = useState(null)
+  const [guidanceLoading, setGuidanceLoading] = useState(false)
+  const [guidanceError, setGuidanceError] = useState('')
   const content = useRef(null)
   const summaryPage = ['overview', 'readiness', 'history'].includes(page)
   const current = studentPages.find(item => item.id === page)
+  const latestResult = summary?.history?.[0]?.result
+  const displayedGuidance = guidance || latestResult
+  const requestGuidance = async () => {
+    setGuidanceLoading(true); setGuidanceError('')
+    try { setGuidance(await getDetailedRecommendations()) }
+    catch (error) { setGuidanceError(error.message) }
+    finally { setGuidanceLoading(false) }
+  }
 
   useEffect(() => {
     const change = () => {
@@ -44,11 +57,12 @@ export default function StudentDashboard({ user, onLogout, renderAssessment }) {
   useEffect(() => {
     if (!summaryPage) return
     let active = true
-    getDashboardSummary().then(data => { if (active) setSummary(data) }).catch(error => { if (active) setError(error.message) }).finally(() => { if (active) setLoading(false) })
+    getDashboardSummary().then(data => { if (active) { setSummary(data); setGuidance(null) } }).catch(error => { if (active) setError(error.message) }).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [page, summaryPage, retry])
 
   return <div className="student-workspace">
+    <OnboardingTour variant="student" />
     <a className="student-skip" href="#student-page-content" onClick={event => { event.preventDefault(); content.current?.focus() }}>Skip to page content</a>
     <header className="student-topbar shell"><a className="brand" href="#top" aria-label="PlacementPulse home">PLACEMENT<span>PULSE</span></a><div className="dashboard-user"><span>{user.name}</span><button className="login-btn" onClick={onLogout}>Log out</button></div></header>
     <div className="student-layout shell">
@@ -64,7 +78,7 @@ export default function StudentDashboard({ user, onLogout, renderAssessment }) {
         <div hidden={page !== 'overview' || loading || !!error}>{summary && <>
           <header className="student-overview-heading"><h1>Welcome back,<br /><i>{user.name.split(' ')[0]}.</i></h1><p>A quick view of where you are today. Choose a page to work on what comes next.</p><a className="primary-btn student-check-link" href="#dashboard/check">Take a readiness check</a></header>
           <div className="dashboard-cards"><div className="dashboard-score"><span>READINESS ESTIMATE</span><strong>{summary.predictions ? `${Math.round(summary.readinessScore)}%` : '—'}</strong><em>{summary.readinessLevel}</em><div className="score-track"><b style={{ width: `${summary.predictions ? Math.round(summary.readinessScore) : 0}%` }} /></div></div><div className="metric-card"><span>PROFILE COMPLETION</span><strong>{summary.profileCompletion}%</strong><p>Based on your saved assessment.</p></div><div className="metric-card"><span>SAVED CHECKS</span><strong>{summary.predictions}</strong><a href="#dashboard/history">View assessment history</a></div></div>
-          <div className="dashboard-lower"><section className="focus-panel"><h2>Your next focus</h2>{summary.focusAreas.length ? summary.focusAreas.map(area => <p className="focus-row" key={area}>{area}</p>) : <p>Save an assessment to get personal focus areas.</p>}<button type="button" className="primary-btn weekly-plan-button" onClick={() => { window.location.hash = '#dashboard/plan' }}>Open your weekly plan</button></section><section className="activity-panel"><h2>Recent checks</h2>{summary.recentActivity.length ? summary.recentActivity.map((activity, index) => <div className="activity-row" key={`${activity.date}-${index}`}><span>{activity.label}</span><small>{activity.date}</small></div>) : <p>No saved checks yet.</p>}</section></div>
+          <div className="dashboard-lower"><section className="focus-panel"><h2>Your next focus</h2>{displayedGuidance?.recommendation_details ? <Recommendations items={displayedGuidance.recommendation_details} source={displayedGuidance.recommendation_source} status={displayedGuidance.recommendation_status} /> : summary.focusAreas.length ? summary.focusAreas.map(area => <p className="focus-row" key={area}>{area}</p>) : <p>Save an assessment to get personal focus areas.</p>}{summary.predictions > 0 && displayedGuidance?.recommendation_source !== 'groq' && <div className="guidance-request"><button type="button" className="login-btn" disabled={guidanceLoading} onClick={requestGuidance}>{guidanceLoading ? 'Preparing your guidance…' : 'Get detailed guidance'}</button><p>Uses your latest saved assessment. With Groq configured, profile indicators are sent to Groq to prepare your plan.</p></div>}{guidanceError && <p role="alert" className="guidance-error">{guidanceError}</p>}<button type="button" className="primary-btn weekly-plan-button" onClick={() => { window.location.hash = '#dashboard/plan' }}>Open your weekly plan</button></section><section className="activity-panel"><h2>Recent checks</h2>{summary.recentActivity.length ? summary.recentActivity.map((activity, index) => <div className="activity-row" key={`${activity.date}-${index}`}><span>{activity.label}</span><small>{activity.date}</small></div>) : <p>No saved checks yet.</p>}</section></div>
         </>}</div>
         <div hidden={page !== 'coding'}>{visited.coding && <CodingProgress />}</div>
         <div hidden={page !== 'github'}>{visited.github && <DashboardGithub />}</div>
