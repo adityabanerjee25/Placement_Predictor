@@ -12,10 +12,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 from .resume import extract_resume
+from .cors import allowed_origins
 from .github import scan_github
 from .database import list_students, authenticate, current_user, get_database, save_result, history, admin_analytics, save_github_review
 from pymongo.errors import PyMongoError
 from .progress import router as progress_router
+from .recommendations import elaborate_recommendations, RECOMMENDATION_VERSION
 
 # Setup pathing
 API_DIR = Path(__file__).resolve().parent
@@ -40,26 +42,12 @@ app.include_router(progress_router)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=allowed_origins(),
     allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],
 )
-
-@app.middleware("http")
-async def handle_vercel_rewrites(request: Request, call_next):
-    # Detect original matched path from Vercel proxy headers
-    orig_path = (
-        request.headers.get("x-matched-path")
-        or request.headers.get("x-invoke-path")
-        or request.headers.get("x-forwarded-uri")
-    )
-    if orig_path:
-        request.scope["path"] = orig_path
-    elif request.scope.get("path", "").startswith("/api/index.py"):
-        request.scope["path"] = request.scope["path"][len("/api/index.py"):] or "/"
-    return await call_next(request)
 
 # Load pipeline model safely
 MODEL_PIPELINE = None
@@ -278,8 +266,24 @@ async def github_profile(username: str, request: Request = None):
 async def predict_single(student: StudentProfile, request: Request):
     user = current_user(request, 'student') if request.headers.get('authorization') else None
     result = calculate_prediction(student)
+    result = await elaborate_recommendations(student.model_dump(exclude={'form_inputs'}), result, student.form_inputs.model_dump() if student.form_inputs else None)
     if user:
         save_result(user['_id'], student.model_dump(exclude={'form_inputs'}), student.form_inputs.model_dump() if student.form_inputs else {}, result)
+    return result
+
+
+@app.post('/api/readiness/recommendations')
+async def saved_recommendations(request: Request):
+    user = current_user(request, 'student')
+    db = get_database()
+    record = db.readiness_results.find_one({'student_id': user['_id']}, sort=[('created_at', -1)])
+    if not record:
+        raise HTTPException(404, 'Save a readiness check before requesting guidance')
+    result = record['result']
+    if result.get('recommendation_source') == 'groq' and result.get('recommendation_details') and result.get('recommendation_version') == RECOMMENDATION_VERSION:
+        return result
+    result = await elaborate_recommendations(record['inputs'], result, record.get('form_inputs'))
+    db.readiness_results.update_one({'_id': record['_id'], 'student_id': user['_id']}, {'$set': {'result': result}})
     return result
 
 

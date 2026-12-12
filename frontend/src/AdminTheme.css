@@ -87,6 +87,10 @@
 .admin-page :is(.kpi-strip,.admin-stat-grid,.report-summary,.report-list) > div :is(span,strong,small,b,p) {
   color: #0e100f;
 }
+.admin-page :is(.kpi-strip,.admin-stat-grid,.report-summary,.report-list) > div,
+.admin-page :is(.kpi-strip,.admin-stat-grid,.report-summary,.report-list) > div * {
+  color: #000 !important;
+}
 .admin-page .kpi-strip .up { color: #125864; }
 .admin-page :is(.star,.admin-roles span:first-child,.focus-signal b,.activity-row strong) { color: var(--admin-yellow); }
 .admin-page :is(.legend-base,.dot-promising) { background: var(--admin-yellow); }

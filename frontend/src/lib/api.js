@@ -38,7 +38,9 @@ export async function createPrediction(profile) {
     readiness: { score: Math.round(data.placement_probability * 100), level: data.confidence },
     prediction: data.will_be_placed ? 'Placed' : 'Not placed',
     probability: data.placement_probability,
-    suggestions: (data.recommendations || []).map((reason, index) => {
+    recommendationSource: data.recommendation_source,
+    recommendationStatus: data.recommendation_status,
+    suggestions: data.recommendation_details || (data.recommendations || []).map((reason, index) => {
       const cleanReason = reason.replace(/<[^>]+>/g, '')
       const separator = cleanReason.indexOf(':')
       return { title: separator > 0 ? cleanReason.slice(0, separator) : `Next step ${index + 1}`, reason: separator > 0 ? cleanReason.slice(separator + 1).trim() : cleanReason }
@@ -98,6 +100,15 @@ export async function getDashboardSummary() {
   return response.json()
 }
 
+export async function getDetailedRecommendations() {
+  const response = await fetch(`${API_BASE}/readiness/recommendations`, { method: 'POST', headers: { Authorization: `Bearer ${getToken()}` } })
+  if (!response.ok) {
+    const data = await response.json().catch(() => null)
+    throw new Error(data?.detail || 'Guidance could not be loaded. Please try again.')
+  }
+  return response.json()
+}
+
 export async function adminLogin(email, password) {
   const response = await fetch(`${API_BASE}/auth/admin/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) })
   if (!response.ok) throw new Error('Invalid admin email or password')
@@ -123,6 +134,10 @@ export async function uploadAdminCsv(file) {
   const form = new FormData()
   form.append('file', file)
   const response = await fetch(`${API_BASE}/batch`, { method: 'POST', headers: { Authorization: `Bearer ${getToken()}` }, body: form })
-  if (!response.ok) throw new Error('CSV processing failed')
+  if (!response.ok) {
+    let detail = 'CSV processing failed'
+    try { const body = await response.json(); detail = body.detail || detail } catch {}
+    throw new Error(detail)
+  }
   return response.json()
 }

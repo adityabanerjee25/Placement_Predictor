@@ -1,0 +1,15 @@
+.env*
+.venv/
+.vercel/
+.git/
+backend/
+backend.backup-2026-10-12/
+artifacts/
+data/
+ml/
+frontend/node_modules/
+frontend/dist/
+frontend/.env*
+frontend/.vercel/
+frontend/*preview*
+frontend/src/*preview*

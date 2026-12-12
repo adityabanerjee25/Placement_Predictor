@@ -1,5 +1,6 @@
 import { performanceScores } from './lib/performanceScores'
 import './ResultNextSteps.css'
+import Recommendations from './Recommendations'
 
 export default function ResultNextSteps({ result }) {
   const scores = performanceScores(result.inputs)
@@ -12,6 +13,6 @@ export default function ResultNextSteps({ result }) {
       <div className="performance-track" aria-hidden="true"><span style={{ width: `${score.percent ?? 0}%` }} /></div>
       <small>{score.source}</small>
     </div>)}</div>
-    <section className="performance-recommendations" aria-labelledby="result-recommendations-title"><h4 id="result-recommendations-title">Your next moves</h4><p>Choose a recommendation to explore what to work on next.</p><div className="suggestions">{result.suggestions.length ? result.suggestions.map((suggestion, index) => <details key={`${suggestion.title}-${index}`}><summary><span className="suggestion-number">{String(index + 1).padStart(2, '0')}</span><strong>{suggestion.title}</strong></summary><p>{suggestion.reason}</p></details>) : <p>No specific recommendations were returned for this check. Keep practising and review your progress after your next assessment.</p>}</div></section>
+    <section className="performance-recommendations" aria-labelledby="result-recommendations-title"><h4 id="result-recommendations-title">Your next moves</h4><p>Explore a recommendation for specific actions and a measurable practice goal.</p>{result.suggestions.length ? <Recommendations items={result.suggestions} source={result.recommendationSource} status={result.recommendationStatus} /> : <p>No specific recommendations were returned for this check. Keep practising and review your progress after your next assessment.</p>}</section>
   </div>
 }

@@ -1,8 +1,21 @@
 import ReadinessHistory from './ReadinessHistory'
 import { useEffect, useState } from 'react'
 import { getAdminStudents } from './lib/api'
+import { useDelayedLoading } from './DelayedSkeleton'
 
 const statuses = ['Preparing', 'Applying', 'Interviewing', 'Placed']
+
+function StudentPerformanceSkeleton() {
+  return <section className="student-overview student-performance-loading" aria-labelledby="student-heading" aria-busy="true">
+    <h2 id="student-heading"><span className="skeleton skeleton-title" /><span className="skeleton skeleton-title short" /></h2>
+    <p className="skeleton skeleton-lead" />
+    <div className="student-filters"><span className="skeleton skeleton-filter" /><span className="skeleton skeleton-filter" /><span className="skeleton skeleton-filter" /></div>
+    <div className="skeleton skeleton-summary" />
+    <div className="admin-visuals"><div className="insight-card"><span className="skeleton skeleton-card-title" />{[1, 2, 3, 4].map((item) => <span className="skeleton skeleton-row" key={item} />)}</div><div className="insight-card"><span className="skeleton skeleton-card-title" />{[1, 2, 3, 4].map((item) => <span className="skeleton skeleton-row" key={item} />)}</div></div>
+    <div className="cohort-table-wrap skeleton-table"><div className="skeleton skeleton-table-head" />{[1, 2, 3, 4, 5].map((item) => <div className="skeleton skeleton-table-row" key={item} />)}</div>
+    <p className="student-loading-label" role="status">Loading student performance…</p>
+  </section>
+}
 
 export default function AdminStudents() {
   const [students, setStudents] = useState(null)
@@ -11,12 +24,13 @@ export default function AdminStudents() {
   const [branch, setBranch] = useState('All branches')
   const [status, setStatus] = useState('All states')
   const [selected, setSelected] = useState(null)
+  const showSkeleton = useDelayedLoading(!students && !error)
   const load = () => {
     getAdminStudents().then((data) => setStudents(data.students)).catch((err) => setError(err.message))
   }
   useEffect(() => { load() }, [])
   if (error) return <div role="alert"><p>{error}</p><button className="secondary-btn" onClick={() => { setError(''); load() }}>Retry student records</button></div>
-  if (!students) return <p role="status">Loading student records…</p>
+  if (!students) return showSkeleton ? <StudentPerformanceSkeleton /> : null
   const filtered = students.filter((student) =>
     `${student.name} ${student.email} ${student.id}`.toLowerCase().includes(query.toLowerCase().trim()) &&
     (branch === 'All branches' || student.branch === branch) &&
@@ -26,7 +40,6 @@ export default function AdminStudents() {
   return <section className="student-overview" aria-labelledby="student-heading">
     <h2 id="student-heading">Student performance<br /><i>and current state.</i></h2>
     <p className="admin-lead">Follow the students recorded in PlacementPulse, from preparation to placement.</p>
-    {students.some((student) => student.is_mock) && <p className="student-demo-note">Demo data · {students.filter((student) => student.is_mock).length} fictional students. Readiness scores are calculated by the saved model from fictional demo inputs. Placement states are illustrative.</p>}
     <div className="student-filters">
       <label>Find a student<input type="search" placeholder="Name, email or student ID" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
       <label>Branch<select value={branch} onChange={(event) => setBranch(event.target.value)}><option>All branches</option>{[...new Set(students.map((student) => student.branch))].sort().map((value) => <option key={value}>{value}</option>)}</select></label>

@@ -6,6 +6,7 @@ import WeeklyPlan from './WeeklyPlan'
 import ReadinessHistory from './ReadinessHistory'
 import { getDashboardSummary, getDetailedRecommendations } from './lib/api'
 import Recommendations from './Recommendations'
+import DelayedSkeleton, { useDelayedLoading } from './DelayedSkeleton'
 import { studentPage, studentPages } from './lib/studentNavigation'
 import './StudentDashboard.css'
 
@@ -22,6 +23,7 @@ export default function StudentDashboard({ user, onLogout, renderAssessment }) {
   const [guidanceError, setGuidanceError] = useState('')
   const content = useRef(null)
   const summaryPage = ['overview', 'readiness', 'history'].includes(page)
+  const showSkeleton = useDelayedLoading(summaryPage && loading)
   const current = studentPages.find(item => item.id === page)
   const latestResult = summary?.history?.[0]?.result
   const displayedGuidance = guidance || latestResult
@@ -71,7 +73,7 @@ export default function StudentDashboard({ user, onLogout, renderAssessment }) {
       </aside>
       <main className="student-main" id="student-page-content" ref={content} tabIndex={-1} aria-label={current.label}>
         {page !== 'overview' && <h1 className="student-sr-only">{current.label}</h1>}
-        {summaryPage && loading && <p role="status">Loading your saved assessments…</p>}
+        {showSkeleton && <DelayedSkeleton label={`Loading ${current.label.toLowerCase()}…`} />}
         {summaryPage && error && <div role="alert"><p>{error}</p><button className="login-btn" onClick={() => { setLoading(true); setError(''); setRetry(retry + 1) }}>Retry assessments</button></div>}
         <div hidden={page !== 'overview' || loading || !!error}>{summary && <>
           <header className="student-overview-heading"><h1>Welcome back,<br /><i>{user.name.split(' ')[0]}.</i></h1><p>A quick view of where you are today. Choose a page to work on what comes next.</p><a className="primary-btn student-check-link" href="#dashboard/check">Take a readiness check</a></header>

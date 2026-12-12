@@ -67,3 +67,26 @@ def test_admin_analytics_use_student_records_and_are_persisted(seeded):
     students = client.get('/api/admin/students', headers=headers).json()['students']
     assert len(students) == 8 and all(len(student['history']) == 6 for student in students)
     assert all('password_hash' not in student for student in students)
+
+
+def test_saved_guidance_is_scoped_to_logged_in_student_and_cached(seeded, monkeypatch):
+    from unittest.mock import AsyncMock
+    from backend.api.recommendations import fallback_recommendations, RECOMMENDATION_VERSION
+    monkeypatch.delenv('GROQ_API_KEY', raising=False)
+    db, client = seeded
+    headers = login(client)
+    other_before = list(db.readiness_results.find({'student_id': 'demo-student-02'}))
+    assert client.post('/api/readiness/recommendations').status_code == 401
+    response = client.post('/api/readiness/recommendations', headers=headers)
+    assert response.status_code == 200
+    assert len(response.json()['recommendation_details']) >= 3
+    assert db.readiness_results.count_documents({'student_id': 'demo-student-01'}) == 6
+    assert list(db.readiness_results.find({'student_id': 'demo-student-02'})) == other_before
+    latest = db.readiness_results.find_one({'student_id': 'demo-student-01'}, sort=[('created_at', -1)])
+    cached = {**latest['result'], 'recommendation_source': 'groq', 'recommendation_details': fallback_recommendations(latest['inputs']), 'recommendation_version': RECOMMENDATION_VERSION}
+    db.readiness_results.update_one({'_id': latest['_id']}, {'$set': {'result': cached}})
+    with patch('backend.api.index.elaborate_recommendations', new_callable=AsyncMock) as generate:
+        assert client.post('/api/readiness/recommendations', headers=headers).json() == cached
+        generate.assert_not_awaited()
+    db.readiness_results.delete_many({'student_id': 'demo-student-01'})
+    assert client.post('/api/readiness/recommendations', headers=headers).status_code == 404
