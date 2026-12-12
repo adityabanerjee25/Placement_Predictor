@@ -225,3 +225,21 @@ cd E:\Hackathon\PlacementPredictor
 - Add document extraction with mandatory human confirmation.
 - Add persistent, privacy-reviewed storage.
 - Add CI tests for API contracts, model loading, CORS, and frontend smoke flows.
+
+## Groq recommendation guidance
+
+Set `GROQ_API_KEY` in the root `.env` file and restart the backend. The optional
+`GROQ_MODEL` defaults to `openai/gpt-oss-20b`. See `.env.example` for the settings;
+never put the Groq key in a frontend `VITE_` variable.
+
+Each new readiness check requests 3–5 personalized recommendations with a reason,
+2–4 action steps, a timeframe, and a measurable practice goal. Groq receives profile
+indicators and numeric form values, without names, account credentials, or resume
+text. It does not calculate or change the placement score.
+
+Students can also select **Get detailed guidance** on the dashboard to enrich their
+latest saved assessment (`POST /api/readiness/recommendations`). Successful Groq
+guidance is saved with that result and reused. Missing configuration, timeouts,
+provider errors, and invalid output fall back to a detailed profile-based plan.
+The UI identifies which source produced the recommendations. Batch inference and
+demo seeding stay local and do not make Groq requests.

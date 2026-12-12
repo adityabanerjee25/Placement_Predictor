@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { studentRequest } from './lib/student'
+import DelayedSkeleton, { useDelayedLoading } from './DelayedSkeleton'
 import './StudentTools.css'
 
 const topics = ['Arrays', 'Strings', 'Linked lists', 'Trees', 'Graphs', 'Dynamic programming', 'Other']
@@ -13,6 +14,7 @@ export default function CodingProgress() {
   const [filter, setFilter] = useState('All topics')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const showSkeleton = useDelayedLoading(!data && !error)
   const load = async () => { const next = await studentRequest('coding'); setData(next); setGoal(next.weekly_goal) }
   useEffect(() => { load().catch(error => setError(error.message)) }, [])
   const save = async (event) => {
@@ -30,7 +32,7 @@ export default function CodingProgress() {
   return <section className="student-tool" aria-labelledby="coding-title">
     <header><h2 id="coding-title">Your coding practice</h2><p>Log questions, review mistakes, and plan revisions. This is your practice record; readiness updates only after a new assessment.</p></header>
     {error && <p role="alert" className="form-error">{error} {!data && <button onClick={() => load().catch(error => setError(error.message))}>Retry coding log</button>}</p>}
-    {!data && !error && <p role="status">Loading your coding log…</p>}
+    {showSkeleton && <DelayedSkeleton label="Loading your coding log…" rows={3} />}
     {data && <>
       <div className="tool-summary"><span><b>{data.questions.filter(question => question.solved_on).length}</b> solved in your log</span><span><b>{data.solved_this_week} / {data.weekly_goal}</b> new solves this week</span><span><b>{data.due_for_revision}</b> revisions due</span></div>
       <form className="tool-inline" onSubmit={saveGoal}><label>Weekly question goal<input type="number" min="1" max="100" value={goal} onChange={event => setGoal(event.target.value)} required /></label><button disabled={busy}>Save goal</button></form>
